@@ -3,8 +3,8 @@
 # Preserve project-owned pack data and custom code. Never redistribute third-party
 # binaries or local player/runtime state through this repository.
 
-# Third-party mod binaries are excluded. Only the six project-built artifacts use
-# the infinite-domain-* prefix and are explicitly retained for pack parity.
+# Third-party mod binaries are excluded. Project-built artifacts use the
+# infinite-domain-* prefix and are explicitly retained for pack parity.
 /mods/*
 !/mods/infinite-domain-*.jar
 
@@ -45,8 +45,14 @@
 # Local client/runtime configuration generated or rewritten by installed mods.
 /config/fabric/indigo-renderer.properties
 /config/ftbchunks-client.snbt
-/config/graveyard-common-*.toml.bak
 /config/submarine_hull.json
+/config/**/*.bak
+/config/create_submarine_client_state.json
+/config/forgeendertech/cached.dat
+/config/roughlyenoughitems/favorites.json5
+/config/roughlyenoughitems/hints.json
+/config/sodium-fingerprint.json
+/data/fabricDefaultResourcePacks.dat
 
 # A nested scratch checkout of the same GitHub repository is not project content.
 /Infinite-Domain/
@@ -59,11 +65,9 @@
 **/__pycache__/
 **/*.pyc
 
-# Third-party/base resource-pack ZIPs are excluded. Only the combined project pack
-# (LAST_DAYS_INFINITE_DOMAIN_1_21_1) is retained.
+# Third-party/base resource packs and the combined Last Days working tree are
+# local-only pending redistribution clearance.
 /resourcepacks/*
-!/resourcepacks/LAST_DAYS_INFINITE_DOMAIN_1_21_1.zip
-!/resourcepacks/LAST_DAYS_INFINITE_DOMAIN_1_21_1/
 
 # Generated/reference review payloads are reproducible and may contain upstream art.
 /docs/texture-audit/

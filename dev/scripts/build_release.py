@@ -1,0 +1,177 @@
+"""Build a CurseForge import ZIP for a committed Infinite Domain revision."""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tarfile
+import zipfile
+from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[2]
+OVERRIDES = (
+    "config", "datapacks", "defaultconfigs", "kubejs", "mods",
+    "LICENSE", "DARKNET-ASSETS-LICENSE.md",
+)
+LOCAL_CONFIG = {
+    "config/create_submarine_client_state.json",
+    "config/forgeendertech/cached.dat",
+    "config/roughlyenoughitems/favorites.json5",
+    "config/roughlyenoughitems/hints.json",
+    "config/sodium-fingerprint.json",
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def digest(path, algorithm):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
+def dependencies(instance):
+    pins = {}
+    projects = set()
+    for addon in instance["installedAddons"]:
+        filename = addon["fileNameOnDisk"]
+        if not addon["isEnabled"] or addon["packageType"] != 6:
+            continue
+        file = addon["installedFile"]
+        project_id = addon["addonID"]
+        file_id = file["id"]
+        if (not filename.endswith(".jar") or not file["isAvailable"]
+                or file["projectId"] != project_id or min(project_id, file_id) <= 0):
+            raise ValueError(f"Invalid CurseForge file pin for {filename}")
+        if filename.casefold() in pins or project_id in projects:
+            raise ValueError(f"Duplicate CurseForge project or JAR: {filename}")
+        projects.add(project_id)
+        pins[filename.casefold()] = (filename, addon)
+    if not pins:
+        raise ValueError("The release requires CurseForge mod dependencies")
+    return pins
+
+
+def verify_install(pins, owned_mods):
+    mods_dir = ROOT / "mods"
+    expected = set(pins) | {name.casefold() for name in owned_mods}
+    actual = {path.name.casefold() for path in mods_dir.glob("*.jar") if path.is_file()}
+    if expected != actual:
+        raise ValueError(f"Local mod inventory differs. Missing: {sorted(expected - actual)}. "
+                         f"Extra: {sorted(actual - expected)}.")
+    for filename, addon in pins.values():
+        file = mods_dir / filename
+        recorded = addon["installedFile"]
+        sha1 = next(entry["value"] for entry in recorded["hashes"] if entry["type"] == 1)
+        if file.stat().st_size != recorded["fileLength"] or digest(file, "sha1") != sha1:
+            raise ValueError(f"Local CurseForge JAR differs from its file pin: {filename}")
+    for name, sha256 in owned_mods.items():
+        if digest(mods_dir / name, "sha256") != sha256:
+            raise ValueError(f"Local project JAR differs from the committed JAR: {name}")
+
+
+def zip_info(name):
+    entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+    entry.compress_type = zipfile.ZIP_DEFLATED
+    entry.create_system = 0
+    entry.external_attr = 0o100644 << 16
+    return entry
+
+
+def build(revision, version, output, check_install):
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").decode().strip()
+    instance = json.loads(git("show", f"{commit}:minecraftinstance.json").decode("utf-8-sig"))
+    pins = dependencies(instance)
+    loader = instance["baseModLoader"]
+    if (not loader["name"].startswith("neoforge-")
+            or loader["minecraftVersion"] != instance["gameVersion"]):
+        raise ValueError("The committed instance must pin Minecraft and NeoForge")
+    manifest = {
+        "minecraft": {
+            "version": instance["gameVersion"],
+            "modLoaders": [{"id": loader["name"], "primary": True}],
+        },
+        "manifestType": "minecraftModpack",
+        "manifestVersion": 1,
+        "name": "Infinite Domain",
+        "version": version,
+        "author": "Infinite Domain Project contributors",
+        "files": sorted((
+            {"projectID": addon["addonID"], "fileID": addon["installedFile"]["id"], "required": True}
+            for _, addon in pins.values()
+        ), key=lambda entry: entry["projectID"]),
+        "overrides": "overrides",
+    }
+
+    output.mkdir(parents=True, exist_ok=True)
+    filename = f"Infinite-Domain-{version}-CurseForge.zip"
+    owned_mods = {}
+    archive_names = set()
+    with TemporaryDirectory(dir=output) as temporary:
+        archive_path = Path(temporary) / filename
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr(zip_info("manifest.json"), json.dumps(manifest, indent=2) + "\n")
+            source_path = Path(temporary) / "source.tar"
+            with source_path.open("wb") as source:
+                subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", commit, "--", *OVERRIDES],
+                               stdout=source, check=True)
+            with tarfile.open(source_path, "r|") as source:
+                for member in source:
+                    path = PurePosixPath(member.name)
+                    if member.isdir() or member.name in LOCAL_CONFIG or path.suffix == ".bak":
+                        continue
+                    if not member.isfile() or path.is_absolute() or ".." in path.parts:
+                        raise ValueError(f"Unexpected release path: {member.name}")
+                    if path.parts[0] == "mods":
+                        if len(path.parts) != 2 or not path.match("mods/infinite-domain-*.jar"):
+                            raise ValueError(f"Unexpected override mod: {member.name}")
+                        with source.extractfile(member) as stream:
+                            content = stream.read()
+                        owned_mods[path.name] = hashlib.sha256(content).hexdigest()
+                        archive.writestr(zip_info(f"overrides/{path}"), content)
+                    else:
+                        with source.extractfile(member) as stream, archive.open(
+                            zip_info(f"overrides/{path}"), "w"
+                        ) as destination:
+                            shutil.copyfileobj(stream, destination)
+                    if member.name.casefold() in archive_names:
+                        raise ValueError(f"Duplicate release path: {member.name}")
+                    archive_names.add(member.name.casefold())
+        if not owned_mods:
+            raise ValueError("The release must contain the project-built JARs")
+        if check_install:
+            verify_install(pins, owned_mods)
+        with zipfile.ZipFile(archive_path) as archive:
+            invalid_member = archive.testzip()
+            if invalid_member is not None:
+                raise ValueError(f"ZIP integrity check failed: {invalid_member}")
+        sha256 = digest(archive_path, "sha256")
+        checksum_path = Path(temporary) / f"{filename}.sha256"
+        checksum_path.write_text(f"{sha256}  {filename}\n", encoding="ascii", newline="\n")
+        archive_path.replace(output / filename)
+        checksum_path.replace(output / checksum_path.name)
+
+    print(f"{commit}: {len(pins)} CurseForge mods, {len(owned_mods)} project mods, "
+          f"{len(archive_names)} override files")
+    print(f"{sha256}  {output / filename}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ref", default="HEAD", help="Committed revision to package")
+    parser.add_argument("--version", required=True, help="Version for the manifest and ZIP filename")
+    parser.add_argument("--output", type=Path, default=ROOT / "build" / "releases")
+    parser.add_argument("--check-install", action="store_true", help="Check installed JARs against the release")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", args.version):
+        parser.error("--version must be a version such as 1.0.0 or 1.0.0-rc.1")
+    build(args.ref, args.version, args.output.resolve(), args.check_install)
+
+
+if __name__ == "__main__":
+    main()
