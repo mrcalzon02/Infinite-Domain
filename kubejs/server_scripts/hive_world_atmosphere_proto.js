@@ -29,10 +29,11 @@
     const SCAN_R = 6
     // Precompute the same radius-six circle once at script load. Center-first
     // traversal detects close clean-air lodestones with minimal block reads.
+    // KubeJS's Rhino rejects redeclaring a const on a later loop iteration.
     const SCAN_COLUMNS = []
     for (let dx = -SCAN_R; dx <= SCAN_R; dx++) {
         for (let dz = -SCAN_R; dz <= SCAN_R; dz++) {
-            const distance = dx * dx + dz * dz
+            var distance = dx * dx + dz * dz
             if (distance <= SCAN_R * SCAN_R) SCAN_COLUMNS.push([dx, dz, distance])
         }
     }
@@ -63,7 +64,7 @@
         const inv = player.inventory
         const n = inv.size ? inv.size : 41
         for (let i = 0; i < n; i++) {
-            const s = inv.getStackInSlot(i)
+            var s = inv.getStackInSlot(i)
             if (s && !s.isEmpty() && s.id === id) return i
         }
         return -1
@@ -77,9 +78,10 @@
         const bz = Math.floor(player.z)
         const lvl = player.level
         let fume = false
-        for (const column of SCAN_COLUMNS) {
+        for (let i = 0; i < SCAN_COLUMNS.length; i++) {
+            var column = SCAN_COLUMNS[i]
             for (let dy = -3; dy <= 3; dy++) {
-                const id = lvl.getBlock(bx + column[0], by + dy, bz + column[1]).id
+                var id = lvl.getBlock(bx + column[0], by + dy, bz + column[1]).id
                 // A lodestone takes precedence over nearby acid. Once found,
                 // no other block can change this tick's recovery decision.
                 if (id === 'minecraft:lodestone') return { waystation: true, fume: fume }
