@@ -266,6 +266,10 @@ def convert(entry: dict[str, Any]) -> dict[str, Any]:
                 else:
                     refs.append({"floor": floor, "part": part_id})
                 part_count += 1
+            if not repeatable:
+                # Lost Cities also requests a top part above the normal floors.
+                # Restrict the repeat slice to floors beyond the authored bands.
+                refs.append({"range": f"{floors},2147483647", "part": refs[-1]["part"]})
             building = {
                 "filler": "#",
                 "rubble": "}",

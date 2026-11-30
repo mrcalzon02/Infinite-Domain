@@ -174,6 +174,13 @@ def summarize_acceptance(markers: list[dict[str, Any]], tiles: list[dict[str, An
         }
 
     lostcities_loaded = loaded_mods.get("lostcities")
+    completed_tile_keys = {(tile.get("runId"), tile.get("tile")) for tile in tiles}
+    city_layouts = [
+        {"tile": event["tile"], "chunks": event["chunks"]}
+        for event in markers
+        if event.get("event") == "lostcities_layout"
+        and (event.get("runId"), event.get("tile")) in completed_tile_keys
+    ]
     return {
         "probeErrors": probe_errors,
         "loadedMods": loaded_mods,
@@ -185,6 +192,7 @@ def summarize_acceptance(markers: list[dict[str, Any]], tiles: list[dict[str, An
             "freshWorldGenerated": bool(tiles),
             "runtimeLoadAccepted": lostcities_loaded is True and bool(tiles) and not probe_errors,
             "visualDistributionAccepted": False,
+            "layoutProbes": city_layouts,
             "note": (
                 "Headless evidence proves the mod loaded during fresh fixed-seed generation. "
                 "It does not by itself approve Lost Cities skyline, rotation, terrain seating, or visual distribution."

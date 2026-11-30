@@ -10,6 +10,13 @@
     "maxHeapGiB": 8
   },
   "suites": {
+    "lostcities_inner_ring": [
+      {"name": "spawn_ring_positive", "dimension": "minecraft:overworld", "minChunkX": 4, "minChunkZ": 4, "widthChunks": 8, "depthChunks": 8},
+      {"name": "spawn_ring_negative", "dimension": "minecraft:overworld", "minChunkX": -12, "minChunkZ": -12, "widthChunks": 8, "depthChunks": 8},
+      {"name": "central_wasteland", "dimension": "minecraft:overworld", "minChunkX": 60, "minChunkZ": 60, "widthChunks": 8, "depthChunks": 8},
+      {"name": "protected_spawn", "dimension": "minecraft:overworld", "minChunkX": -1, "minChunkZ": -1, "widthChunks": 2, "depthChunks": 2},
+      {"name": "mountain_control", "dimension": "minecraft:overworld", "minChunkX": 218, "minChunkZ": -1, "widthChunks": 2, "depthChunks": 2}
+    ],
     "dimension_audit": [
       {"name": "overworld_boot_control", "dimension": "minecraft:overworld", "minChunkX": 64, "minChunkZ": 64, "widthChunks": 4, "depthChunks": 4},
       {"name": "nether_generation", "dimension": "minecraft:the_nether", "minChunkX": 64, "minChunkZ": 64, "widthChunks": 4, "depthChunks": 4},

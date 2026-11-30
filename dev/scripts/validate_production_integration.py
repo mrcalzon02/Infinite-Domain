@@ -35,6 +35,12 @@ def main() -> None:
     compilation = load(COMPILATION)
     catalog_by_id = {record["structure_id"]: record for record in catalog["structures"]}
     failures = []
+    biome_tags = ROOT / "kubejs/data/infinite_domain/tags/worldgen/biome"
+    if load(biome_tags / "disabled_primitive_wasteland_settlements.json").get("values") != []:
+        failures.append("the disabled native settlement biome tag must be empty")
+    for tag in ("wasteland_site_biomes", "wasteland_data_center_biomes"):
+        if "wastelands:city" in load(biome_tags / f"{tag}.json")["values"]:
+            failures.append(f"{tag} must leave the urban biome to Lost Cities")
     approval_ids = {
         entry["structure_id"] for entry in approval_document.get("approvals", [])
         if isinstance(entry, dict) and isinstance(entry.get("structure_id"), str)
@@ -61,16 +67,11 @@ def main() -> None:
         worldgen = load(worldgen_path)
         catalog_record = catalog_by_id.get(structure_id)
         is_approved = structure_id in approved
-        # Vanilla jigsaw worldgen placement (this file) is intentionally not
-        # gated by production-approvals.json: every structure below keeps
-        # spawning regardless of lint status. Only the Lost Cities
-        # multibuilding/scattered selectors compiled by
-        # compile_production_structure_pools.py are approval-gated (checked
-        # below). Pulling unapproved structures out of vanilla worldgen too
-        # is a deliberate follow-up decision, not implied by removing the
-        # human-review requirement.
-        disabled = worldgen.get("biomes") == "#infinite_domain:disabled_primitive_wasteland_settlements"
+        native_biomes = worldgen.get("biomes")
+        disabled = native_biomes == g.DISABLED_NATIVE_SETTLEMENT_BIOMES
         issues = []
+        if native_biomes != g.native_structure_biomes(name, is_approved):
+            issues.append("native biome eligibility disagrees with Lost Cities placement ownership")
         if catalog_record is None:
             issues.append("missing catalog record")
         elif catalog_record.get("production_status") != ("approved" if is_approved else "quarantined"):
@@ -88,6 +89,13 @@ def main() -> None:
         for name in approved_names
         if catalog_by_id[f"infinite_domain:{name}"]["conversion_target"] == "scattered"
     }
+    rural = load(CITYSTYLE.with_name("rural.json"))
+    small_town_style = archetypes["archetypes"]["small_town"]["lostcities_citystyle"]
+    if rural.get("inherit") != small_town_style:
+        failures.append("the rural fallback must inherit the approved small-town pool")
+    rural_members = {entry["value"] for entry in rural.get("selectors", {}).get("multibuildings", [])}
+    if rural_members - expected_multi:
+        failures.append("the rural fallback directly selects unapproved multibuildings")
     actual_multi = set()
     actual_regional_multi = set()
     active_archetypes = set()

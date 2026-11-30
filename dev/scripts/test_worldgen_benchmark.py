@@ -102,6 +102,14 @@ def main() -> None:
                 "chunks": 16, "elapsedMs": 2000, "chunksPerSecond": 8.0, "polls": 9,
             },
             {
+                "event": "lostcities_layout", "runId": "self-test-r01", "tile": "central_wasteland_smoke",
+                "chunks": [{"x": 64, "z": 64, "city": True, "road": "PRIMARY"}],
+            },
+            {
+                "event": "lostcities_layout", "runId": "stale-r01", "tile": "central_wasteland_smoke",
+                "chunks": [{"x": 64, "z": 64, "city": False}],
+            },
+            {
                 "event": "benchmark_completed", "runId": "self-test-r01", "generationMs": 2000,
                 "wallClockMs": 7000, "chunksPerSecond": 8.0,
             },
@@ -131,6 +139,9 @@ def main() -> None:
         assert result["measurementQuality"] == "measured"
         assert result["saturatedTiles"] == 0
         assert result["tiles"][0]["measurementSaturated"] is False
+        assert result["acceptance"]["lostCities"]["layoutProbes"] == [
+            {"tile": "central_wasteland_smoke", "chunks": [{"x": 64, "z": 64, "city": True, "road": "PRIMARY"}]}
+        ]
         # Vanilla times these two phases itself, independently of the tick loop
         # the controller rides on, so they survive a saturated tile.
         assert result["serverPhases"]["levelPrepMs"] == 20_000

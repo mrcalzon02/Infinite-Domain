@@ -7540,7 +7540,7 @@ BIOMES = [
     "minecraft:wooded_badlands", "minecraft:eroded_badlands", "minecraft:meadow", "minecraft:sparse_jungle",
     "the_wasteland_reworked:radioactive_wasteland", "the_wasteland_reworked:decayed_forest",
     "the_wasteland_reworked:sulfuric_valley",
-    "wastelands:apocalypse", "wastelands:forest", "wastelands:city",
+    "wastelands:apocalypse", "wastelands:forest",
 ]
 
 # This is an explicit human-review queue, not an automated quality score.
@@ -7578,6 +7578,22 @@ def _load_quality_approved_for_production() -> set[str]:
 
 QUALITY_APPROVED_FOR_PRODUCTION = _load_quality_approved_for_production()
 
+DISABLED_NATIVE_SETTLEMENT_BIOMES = "#infinite_domain:disabled_primitive_wasteland_settlements"
+SETTLEMENT_LOT_ASSETS = {
+    "abandoned_culdesac", "abandoned_motel", "industrial_facility",
+    "service_garage", "split_level_house", "trailer_park",
+}
+
+
+def native_structure_biomes(name: str, approved: bool) -> str:
+    intended = STRUCTURE_BIOME_TAGS.get(name, "#infinite_domain:wasteland_site_biomes")
+    # FTB Quests and its map reward require a vanilla structure start for this site.
+    if name == "roadside_church_cemetery":
+        return intended
+    if approved or name in SETTLEMENT_LOT_ASSETS or intended == "#infinite_domain:wasteland_ruined_city_biomes":
+        return DISABLED_NATIVE_SETTLEMENT_BIOMES
+    return intended
+
 
 def generate() -> None:
     statistics: dict[str, dict[str, Any]] = {}
@@ -7606,11 +7622,10 @@ def generate() -> None:
                 "elements": [{"weight": 1, "element": {"location": f"infinite_domain:wasteland/{name}", "processors": "minecraft:empty", "projection": "rigid", "element_type": "minecraft:single_pool_element"}}],
             },
         )
-        intended_biomes = STRUCTURE_BIOME_TAGS.get(name, "#infinite_domain:wasteland_site_biomes")
         surface_anchored_buried_site = name in {"bunker_network", "survivor_cache"}
         structure_definition = {
                 "type": "minecraft:jigsaw",
-                "biomes": intended_biomes,
+                "biomes": native_structure_biomes(name, geometry_lint.passed),
                 "step": "surface_structures" if surface_anchored_buried_site else ("underground_structures" if name in UNDERGROUND else "surface_structures"),
                 "spawn_overrides": {},
                 "terrain_adaptation": "none" if name in BURIED_ROOM_SITES else ("bury" if name in UNDERGROUND else "beard_box"),
@@ -7721,7 +7736,7 @@ def generate() -> None:
     write_json(DATA / "tags" / "worldgen" / "biome" / "wasteland_mountain_military_biomes.json", {"replace": False, "values": ["wastelands:mountains"]})
     write_json(DATA / "tags" / "worldgen" / "biome" / "wasteland_forest_industry_biomes.json", {"replace": False, "values": ["wastelands:forest"]})
     write_json(DATA / "tags" / "worldgen" / "biome" / "wasteland_data_center_biomes.json", {"replace": False, "values": [
-        "wastelands:apocalypse", "wastelands:city", "wastelands:forest", "wastelands:mountains",
+        "wastelands:apocalypse", "wastelands:forest", "wastelands:mountains",
         "the_wasteland_reworked:radioactive_wasteland", "the_wasteland_reworked:decayed_forest",
     ]})
     write_json(DATA / "tags" / "worldgen" / "biome" / "wasteland_hydroelectric_biomes.json", {"replace": False, "values": [
@@ -7781,9 +7796,12 @@ def generate() -> None:
         },
         "structures": {
             name: {
-                "locate_command": f"/locate structure infinite_domain:wasteland/{name}",
+                "locate_command": (
+                    None if native_structure_biomes(name, geometry_lint_passed[name]) == DISABLED_NATIVE_SETTLEMENT_BIOMES
+                    else f"/locate structure infinite_domain:wasteland/{name}"
+                ),
                 "intended_biomes": STRUCTURE_BIOME_TAGS.get(name, "#infinite_domain:wasteland_site_biomes"),
-                "production_biomes": STRUCTURE_BIOME_TAGS.get(name, "#infinite_domain:wasteland_site_biomes"),
+                "production_biomes": native_structure_biomes(name, geometry_lint_passed[name]),
                 "production_approved": name in geometry_lint_passed and geometry_lint_passed[name],
                 "terrain_adaptation": "none" if name in BURIED_ROOM_SITES else ("bury" if name in UNDERGROUND else "beard_box"),
                 **statistics[name],

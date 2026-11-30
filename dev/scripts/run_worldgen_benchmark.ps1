@@ -16,6 +16,7 @@ param(
     [ValidateRange(2, 180)]
     [int]$RunTimeoutMinutes = 25,
     [string]$BatchId = '',
+    [string]$Seed = '',
     [string]$ServerLauncherRoot = '',
     [switch]$ValidateLauncher,
     [switch]$KeepRuntime
@@ -30,6 +31,14 @@ $matrixPath = Join-Path $PSScriptRoot 'worldgen_benchmark_matrix.json'
 $analyzer = Join-Path $PSScriptRoot 'analyze_worldgen_benchmark.py'
 $serverModPolicyPath = Join-Path $PSScriptRoot 'worldgen_benchmark_server_mod_policy.json'
 $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json
+$worldSeed = [string]$matrix.seed
+if ($Seed) {
+    $parsedSeed = 0L
+    if (-not [long]::TryParse($Seed, [ref]$parsedSeed)) {
+        throw 'Seed must be a signed 64-bit integer.'
+    }
+    $worldSeed = [string]$parsedSeed
+}
 
 $knownVariants = @($matrix.variants.PSObject.Properties.Name)
 if ($knownVariants -notcontains $Variant) {
@@ -72,6 +81,16 @@ function Resolve-RuntimePath {
     return $resolved
 }
 
+function Copy-IsolatedFile {
+    param([string]$Source, [string]$Destination)
+    try {
+        New-Item -ItemType HardLink -Path $Destination -Target $Source -ErrorAction Stop | Out-Null
+    } catch {
+        # Some workspaces allow reads from a shared file without allowing a new link to it.
+        [IO.File]::Copy($Source, $Destination)
+    }
+}
+
 function New-IsolatedServerLibraries {
     param([string]$RuntimeRoot, [string]$LauncherRoot)
     $sourceRoot = Join-Path $LauncherRoot 'libraries'
@@ -89,7 +108,7 @@ function New-IsolatedServerLibraries {
         # Win32 extended-path prefix while Java consumes the ordinary path.
         $extendedDestination = '\\?\' + $destination
         $extendedSource = '\\?\' + $source.FullName
-        New-Item -ItemType HardLink -Path $extendedDestination -Target $extendedSource | Out-Null
+        Copy-IsolatedFile $extendedSource $extendedDestination
     }
 }
 
@@ -187,7 +206,7 @@ function New-IsolatedModDirectory {
             }
         }
         if (-not $omit) {
-            New-Item -ItemType HardLink -Path (Join-Path $destination $mod.Name) -Target $mod.FullName | Out-Null
+            Copy-IsolatedFile $mod.FullName (Join-Path $destination $mod.Name)
         } else {
             $omitted.Add([pscustomobject]@{ name = $mod.Name; source = $source; reason = $reason })
         }
@@ -359,7 +378,7 @@ for ($repetition = 1; $repetition -le $Repetitions; $repetition++) {
         variant = $Variant
         suite = $Suite
         worldName = [string]$matrix.worldName
-        seed = [string]$matrix.seed
+        seed = $worldSeed
         warmupTicks = [int]$matrix.defaults.warmupTicks
         cooldownTicks = [int]$matrix.defaults.cooldownTicks
         pollIntervalTicks = [int]$matrix.defaults.pollIntervalTicks
@@ -392,7 +411,7 @@ enforce-secure-profile=false
 gamemode=spectator
 generate-structures=true
 level-name=$benchmarkWorldName
-level-seed=$($matrix.seed)
+level-seed=$worldSeed
 level-type=minecraft:normal
 max-players=1
 max-tick-time=-1
@@ -425,7 +444,7 @@ white-list=true
         repetition = $repetition
         variant = $Variant
         suite = $Suite
-        seed = [string]$matrix.seed
+        seed = $worldSeed
         worldName = [string]$matrix.worldName
         maxHeapGiB = $MaxHeapGiB
         createdUtc = [DateTime]::UtcNow.ToString('o')

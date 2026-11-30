@@ -191,6 +191,59 @@ function worldgenBenchmarkStructureStarts(server, level, bounds) {
     }
 }
 
+function worldgenBenchmarkLostCities(level, config, tile, bounds) {
+    const cityChunks = []
+    let lostCities, cityInfo, blockPos, buildingInfo, cityStyle, buildingId, multi, road, cityGround
+    try {
+        lostCities = Java.loadClass('mcjty.lostcities.LostCities')
+        cityInfo = lostCities.lostCitiesImp.getLostInfo(level)
+        if (cityInfo == null) throw new Error('Lost Cities has no active Overworld profile')
+        blockPos = Java.loadClass('net.minecraft.core.BlockPos')
+        for (let x = bounds.minChunkX; x <= bounds.maxChunkX; x++) {
+            for (let z = bounds.minChunkZ; z <= bounds.maxChunkZ; z++) {
+                buildingInfo = cityInfo.getChunkInfo(x, z)
+                cityStyle = buildingInfo.getCityStyle()
+                buildingId = buildingInfo.getBuildingId()
+                multi = buildingInfo.getMultiBuildingInfo()
+                road = buildingInfo.plannedRoadType
+                cityGround = Number(buildingInfo.getCityGroundLevel())
+                cityChunks.push({
+                    x: x,
+                    z: z,
+                    biome: String(level.getBiome(new blockPos(x * 16 + 8, 71, z * 16 + 8))
+                        .unwrapKey().get().location()),
+                    city: Boolean(buildingInfo.isCity()),
+                    style: cityStyle == null ? null : String(cityStyle.getName()),
+                    building: buildingId == null ? null : String(buildingId),
+                    multi: multi == null ? null : {
+                        id: String(multi.buildingType()),
+                        offsetX: Number(multi.offsetX()),
+                        offsetZ: Number(multi.offsetZ())
+                    },
+                    road: road == null ? null : String(road),
+                    ground: cityGround,
+                    centerBlocks: [0, 1, 2].map(offset => String(level.getBlockState(
+                        new blockPos(x * 16 + 8, cityGround + offset, z * 16 + 8))))
+                })
+            }
+        }
+        worldgenBenchmarkLog({
+            event: 'lostcities_layout',
+            runId: String(config.runId),
+            tile: String(tile.name),
+            chunks: cityChunks
+        })
+    } catch (error) {
+        worldgenBenchmarkLog({
+            event: 'acceptance_probe_error',
+            runId: String(config.runId),
+            stage: 'lostcities_layout',
+            tile: String(tile.name),
+            detail: String(error)
+        })
+    }
+}
+
 function worldgenBenchmarkRunTile(server, config, state, tileIndex) {
     if (!WorldgenBenchmark.active) return
     if (tileIndex >= config.tiles.length) {
@@ -282,6 +335,9 @@ function worldgenBenchmarkRunTile(server, config, state, tileIndex) {
             })
         }
 
+        if (String(config.suite) === 'lostcities_inner_ring') {
+            worldgenBenchmarkLostCities(tileLevel, config, tile, bounds)
+        }
         server.runCommandSilent(worldgenBenchmarkForceloadCommand('remove', dimension, bounds))
         state.completedChunks += bounds.chunks
         state.generationMs += elapsedMs

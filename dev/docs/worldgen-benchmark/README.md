@@ -53,6 +53,12 @@ The resulting `result.json` is the machine-readable evidence record. Interpret t
 
 Lost Cities final new-world acceptance therefore still requires retained visual/distribution review of the kept runtime. Do not turn the headless load result into a visual-quality claim.
 
+### Inner-ring Lost Cities generation
+
+Run `dev/scripts/run_worldgen_benchmark.ps1 -Variant baseline -Suite lostcities_inner_ring -KeepRuntime` to generate the two predefined settlement areas, a central Wasteland sample, and controls at protected spawn and on the mountain ring. Use `acceptance.lostCities.layoutProbes` to inspect each completed chunk's city style, planned road type, building and multibuilding IDs, and center block samples at the city ground level. The retained world's region files can confirm placed pavement across chunk edges and building blocks on the selected lots. Lost Cities creates these through a biome feature, so use the vanilla structure-start counters only for separate jigsaw and other vanilla-registry structures.
+
+Use `-Seed 8675309` for a second fresh world. Pass both retained run directories to `python -B dev/scripts/verify_inner_ring_frontage.py` to check each reserved lot cell, the shared grade, pavement across chunk seams, the two-block-wide approach through each north-facing doorway, and immediate support under every authored foundation column. The saved blocks are the evidence for the predefined frontage streets.
+
 ## Comparable measurements
 
 Use at least three repetitions of the standard suite:

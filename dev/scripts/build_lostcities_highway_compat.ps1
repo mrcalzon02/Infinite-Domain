@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'packdev\lostcities-highway-compat'
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$project = Join-Path $root 'dev\packdev\lostcities-highway-compat'
 $source = Join-Path $project 'src\main\java'
 $resources = Join-Path $project 'src\main\resources'
 $build = Join-Path $project 'build'
@@ -20,6 +20,7 @@ $dataFixer = Join-Path $minecraftRoot 'com\mojang\datafixerupper\8.0.16\datafixe
 $distMarker = Join-Path $minecraftRoot 'net\neoforged\mergetool\2.0.7\mergetool-2.0.7-api.jar'
 $neoForge = Join-Path $minecraftRoot 'net\neoforged\neoforge\21.1.248\neoforge-21.1.248-universal.jar'
 $mixin = Join-Path $minecraftRoot 'net\fabricmc\sponge-mixin\0.15.2+mixin.0.8.7\sponge-mixin-0.15.2+mixin.0.8.7.jar'
+$mixinExtrasEntry = 'META-INF/jarjar/mixinextras-neoforge-0.5.3.jar'
 $lostCities = Get-ChildItem -LiteralPath $mods -Filter 'lostcities-*.jar' | Select-Object -First 1 -ExpandProperty FullName
 $javac = 'C:\Program Files\Pylo\MCreator\jdk\bin\javac.exe'
 $jar = 'C:\Program Files\Pylo\MCreator\jdk\bin\jar.exe'
@@ -31,7 +32,12 @@ foreach ($required in @($minecraft, $loader, $eventBus, $brigadier, $dataFixer, 
 }
 
 if (Test-Path -LiteralPath $build) {
-    Remove-Item -LiteralPath $build -Recurse -Force
+    $resolvedBuild = (Resolve-Path -LiteralPath $build).ProviderPath
+    $expectedBuild = [IO.Path]::GetFullPath((Join-Path $root 'dev\packdev\lostcities-highway-compat\build'))
+    if ($resolvedBuild -ne $expectedBuild -or (Get-Item -LiteralPath $resolvedBuild).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected build directory: $resolvedBuild"
+    }
+    Remove-Item -LiteralPath $resolvedBuild -Recurse -Force
 }
 New-Item -ItemType Directory -Path $classes, $staging, $dependencies -Force | Out-Null
 
@@ -40,6 +46,16 @@ foreach ($dependency in @($minecraft, $loader, $eventBus, $brigadier, $dataFixer
     $localCopy = Join-Path $dependencies ([System.IO.Path]::GetFileName($dependency))
     Copy-Item -LiteralPath $dependency -Destination $localCopy -Force
     $localClasspath += $localCopy
+}
+$neoForgeArchive = [IO.Compression.ZipFile]::OpenRead($neoForge)
+try {
+    $mixinExtras = $neoForgeArchive.GetEntry($mixinExtrasEntry)
+    if ($null -eq $mixinExtras) { throw "Missing $mixinExtrasEntry in $neoForge" }
+    $localMixinExtras = Join-Path $dependencies $mixinExtras.Name
+    [IO.Compression.ZipFileExtensions]::ExtractToFile($mixinExtras, $localMixinExtras)
+    $localClasspath += $localMixinExtras
+} finally {
+    $neoForgeArchive.Dispose()
 }
 
 $sources = Get-ChildItem -LiteralPath $source -Recurse -Filter '*.java' | Select-Object -ExpandProperty FullName
@@ -50,15 +66,9 @@ if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
 Copy-Item -Path (Join-Path $classes '*') -Destination $staging -Recurse -Force
 Copy-Item -Path (Join-Path $resources '*') -Destination $staging -Recurse -Force
 
-foreach ($oldPatch in Get-ChildItem -LiteralPath $mods -Filter 'infinite-domain-lostcities-highway-compat-*.jar') {
-    Remove-Item -LiteralPath $oldPatch.FullName -Force
-}
-Push-Location $staging
-try {
-    & $jar --create --file $output .
-    if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }
-} finally {
-    Pop-Location
-}
+$builtJar = Join-Path $build ([IO.Path]::GetFileName($output))
+& $jar "-J-Djava.io.tmpdir=$build" --create --file $builtJar -C $staging .
+if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }
+Move-Item -LiteralPath $builtJar -Destination $output -Force
 
 Write-Output "Built $output"

@@ -1,5 +1,17 @@
 # Wasteland Settlement Replacement Status
 
+## November 24, 2026 inner-ring placement
+
+The Infinite Domain profile uses the influencing city center's Wasteland style for nearby lots and activates a primary road line every eight chunks. The rural fallback inherits the approved small-town pool. Fixed-height converted buildings reserve their repeat slice for levels above the authored floors, so the roof can no longer compete with an authored ground-floor part.
+
+Lost Cities owns settlement placement in `wastelands:city`. The pack disables native random placement for 64 Wasteland registrations, including approved Lost Cities assets and urban candidates awaiting approval. The Graveyard quest uses a native structure start for its roadside cemetery map and visit objective.
+
+The [inner-ring benchmark](worldgen-benchmark/README.md#inner-ring-lost-cities-generation) samples the two predefined areas and a central Wasteland tile. It records the selected city style, roads and lot footprints and retains the world for block-level verification. These settings apply as new chunks generate.
+
+Run `lostcities-inner-ring-fixed-floors-r01` completed all 200 chunks with zero probe errors. Saved pavement crossed chunk boundaries in both predefined areas. Lost Cities placed a four-chunk authored bungalow at chunk `(-12, -10)` with no planned road occupying its footprint. In the main parcel, 699 of 712 sampled ground-floor block IDs matched the authored part at the correct elevation. The positive-coordinate settlement and central sample showed planned roads without a pack-authored multibuilding in their sampled tiles. Broader seed coverage and visual terrain seating remain open.
+
+## Earlier implementation checkpoints
+
 ## Current superseding status — 2026-08-19
 
 The seven-family, three-wave rebuild is complete at candidate quality. All 84 authoritative structures now have purpose-built clean-master/derivative pairs; the catalog contains 168 records and the retained provenance ledger contains 246 records. All 168 sources survive lossless Lost Cities round-trip validation, producing 11,924 quarantined parts. The inbuilt audit has zero primitive rebuild dispositions remaining.

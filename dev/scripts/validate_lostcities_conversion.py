@@ -102,9 +102,8 @@ def validate_structure(entry: dict[str, Any], conversion: dict[str, Any]) -> lis
                 authored_refs.append((repeatable["top_band"], top_refs[0]))
             else:
                 expected_floors = list(range(conversion["floor_bands"]))
-                # Older approved conversions may carry one final floor-less
-                # repeat-slice fallback. It is not an authored floor and must
-                # not enter the NBT round-trip coordinates.
+                # Overflow references are runtime-only and do not enter the NBT
+                # round trip. A bare condition competes with every authored floor.
                 floored_refs = [ref for ref in refs if isinstance(ref.get("floor"), int)]
                 fallback_refs = [ref for ref in refs if "floor" not in ref]
                 malformed_refs = [
@@ -116,6 +115,10 @@ def validate_structure(entry: dict[str, Any], conversion: dict[str, Any]) -> lis
                     issues.append(f"{building_id}: invalid repeat-slice fallback reference")
                 if sorted(ref["floor"] for ref in floored_refs) != expected_floors:
                     issues.append(f"{building_id}: floor references are incomplete")
+                elif entry.get("production_status") == "approved":
+                    top_part = next(ref["part"] for ref in floored_refs if ref["floor"] == expected_floors[-1])
+                    if fallback_refs != [{"range": f"{len(expected_floors)},2147483647", "part": top_part}]:
+                        issues.append(f"{building_id}: the top fallback overlaps authored floors or is missing")
                 authored_refs = [(ref["floor"], ref) for ref in floored_refs]
 
             for floor, ref in authored_refs:
