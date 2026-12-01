@@ -1,6 +1,7 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "infinite_domain_cyberware:item/darknet_ghost_coprocessor"
-  },
-  "parent": "minecraft:item/generated"
+    "layer0": "createcybernetics:item/brainupgrades_neuralprocessor",
+    "layer1": "infinite_domain_cyberware:item/tier_darknet"
+  }
 }

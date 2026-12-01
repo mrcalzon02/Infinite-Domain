@@ -105,29 +105,14 @@ effects, knock targets back, and remain fully hostile. They simply cannot break,
 replace, ignite, freeze, or explode Darknet blocks. Dragon griefing in every other
 dimension is unchanged.
 
-## Digitized dragon skins
+## Dragon rendering
 
-Darknet fire, ice, and lightning dragons use digitized copies of the installed
-Ice and Fire art. The set contains 326 UV-identical textures covering native
-color variants, all five growth stages, sleeping and eye layers, skeletons,
-armor pieces, eggs, and elemental effects. A deterministic generator preserves
-every original transparent region and UV island, then applies dark oxblood
-shading, fine scanlines, sparse packet faults, and element-specific emission:
-warm orange-red for fire, cold cyan for ice, and violet-cyan for lightning.
-
-The client renderer redirects a dragon only while its current dimension is
-`cyberspace:darknet_dimension`. The Overworld, Nether, End, and Cyberspace use
-the unmodified Ice and Fire textures. The redirect selects the native texture
-first, so species, color variant, growth stage, sleeping state, and skeletal
-state continue to determine the displayed skin. Separate hooks cover the whole
-rendered entity stack: base and sleeping bodies, skeleton state, male pattern
-overlay, eye and blinking emission, skull entities, and every equipped dragon
-armor slot. Riders and banners remain their own entities or player-supplied
-objects and are intentionally not recolored.
-
-The reproducible texture transformer is `scripts/DragonTextureGenerator.java`.
-Its palette and visual-language reference is
-`docs/art-direction/darknet-content-reference.png`.
+Fire, ice, and lightning dragons use Ice and Fire's installed textures for
+their species, color, growth, sleep, eyes, skeletons, skulls, armor, and effects.
+The pack adds its original circuit and shimmer layers to living dragons in the
+Darknet. The former preview generators for recolored dependency art write to
+ignored `build/darknet-local-preview/` directories. The release renderer loads
+the installed dependency textures directly.
 
 ## Living-entity overlay
 
@@ -139,8 +124,7 @@ layer is active in Cyberspace or any other dimension, and invisible entities
 remain invisible.
 
 Humanoid armor is rendered independently of the body, so a dedicated armor hook
-repeats both passes after the normal armor material, dye, and trim. Dragons retain
-their complete bespoke digitized skin family underneath the universal layers.
+repeats both passes after the normal armor material, dye, and trim.
 The deterministic overlay generator is
 `scripts/DarknetOverlayTextureGenerator.java`; its art-direction reference is
 `docs/art-direction/darknet-universal-overlay-reference.png`.
@@ -158,17 +142,16 @@ placement predicate further restricts attempts to the annulus from 2,800 through
 3,600 blocks from Darknet origin, with no second Datavore allowed within 512
 blocks. Its biome weight is 1 and group size is exactly one.
 
-The renderer reuses the installed animated lightning-dragon model but selects
-three Datavore-only, exact-UV textures for living body, eyes, and skeleton. These
-are generated deterministically from the native stage-five UV sheets by
-`scripts/DatavoreSkinGenerator.java`; the concept reference is
-`docs/art-direction/datavore-dragon-reference.png` and is not used as a skin.
+The Datavore uses the installed lightning-dragon model and its native body,
+eye, and skeleton textures. An original violet network with cyan nodes marks
+the boss in the Darknet. Repaint that layer with
+`python dev/scripts/generate_darknet_release_art.py`.
 
 Its death table guarantees substantial Darknet Data Caches, Scraped Access
 Tokens, Encrypted Credential Bundles, Black ICE Kernels, and Netherite, with
 additional chances for Zero-Day Archives, a Root Authority Key, and Nether Stars.
 
 Source and the reproducible build script are under
-`packdev/darknet-worldgen-patch` and `scripts/build_darknet_worldgen_patch.ps1`.
+`dev/packdev/darknet-worldgen-patch` and `dev/scripts/build_darknet_worldgen_patch.ps1`.
 The companion mod and data-pack tags require a full game restart and only affect
 newly generated Darknet chunks.

@@ -1,17 +1,17 @@
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'packdev\darknet-worldgen-patch'
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$project = Join-Path $root 'dev\packdev\darknet-worldgen-patch'
 $source = Join-Path $project 'src\main\java'
 $resources = Join-Path $project 'src\main\resources'
-$build = Join-Path $project 'build'
+$build = Join-Path $project "build\$([Guid]::NewGuid())"
 $classes = Join-Path $build 'classes'
 $staging = Join-Path $build 'staging'
 $dependencies = Join-Path $build 'dependencies'
 $mods = Join-Path $root 'mods'
 $output = Join-Path $mods 'infinite-domain-darknet-worldgen-1.8.0.jar'
 
-$minecraftRoot = 'C:\Users\Admin\curseforge\minecraft\Install\libraries'
+$minecraftRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'Install\libraries'
 $minecraft = Join-Path $minecraftRoot 'net\minecraft\client\1.21.1-20240808.144430\client-1.21.1-20240808.144430-srg.jar'
 $loader = Join-Path $minecraftRoot 'net\neoforged\fancymodloader\loader\4.0.43\loader-4.0.43.jar'
 $eventBus = Join-Path $minecraftRoot 'net\neoforged\bus\8.0.5\bus-8.0.5.jar'
@@ -30,9 +30,6 @@ foreach ($required in @($minecraft, $loader, $eventBus, $brigadier, $dataFixer, 
     }
 }
 
-if (Test-Path -LiteralPath $build) {
-    Remove-Item -LiteralPath $build -Recurse -Force
-}
 New-Item -ItemType Directory -Path $classes, $staging, $dependencies -Force | Out-Null
 
 $localClasspath = @()
@@ -51,15 +48,14 @@ Copy-Item -Path (Join-Path $classes '*') -Destination $staging -Recurse -Force
 Copy-Item -Path (Join-Path $resources '*') -Destination $staging -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $root 'DARKNET-ASSETS-LICENSE.md') -Destination (Join-Path $staging 'DARKNET-ASSETS-LICENSE.md') -Force
 
-foreach ($oldPatch in Get-ChildItem -LiteralPath $mods -Filter 'infinite-domain-darknet-worldgen-*.jar') {
-    Remove-Item -LiteralPath $oldPatch.FullName -Force
-}
+$candidate = Join-Path $build ([System.IO.Path]::GetFileName($output))
 Push-Location $staging
 try {
-    & $jar --create --file $output .
+    & $jar "-J-Djava.io.tmpdir=$build" --create --file $candidate .
     if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location
 }
+Move-Item -LiteralPath $candidate -Destination $output -Force
 
 Write-Output "Built $output"

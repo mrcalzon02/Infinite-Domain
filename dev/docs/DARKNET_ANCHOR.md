@@ -2,9 +2,10 @@
 
 Date: 2026-08-14
 
-The pack repurposes the AE2 Spatial Anchor as the Darknet Anchor. Its inherited
-item model and all six placed/powered textures use a dark oxblood and crimson
-palette while retaining the original AE2 geometry and animation.
+The pack repurposes the AE2 Spatial Anchor as the Darknet Anchor. Its installed
+model displays six original oxblood and crimson panels for idle and powered
+states. The powered panels retain the two-frame pulse. Regenerate the art with
+`python dev/scripts/generate_darknet_release_art.py`.
 
 The recipe uses only Cyberspace and Applied Energistics technology: Quantum
 Cores, Data Hardware, Virtual Machine Cores, a Darknet Temporal Core, a 128^3

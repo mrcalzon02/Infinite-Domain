@@ -13,7 +13,7 @@ JAR = ROOT / "mods/infinite-domain-darknet-worldgen-1.8.0.jar"
 SOURCE_ROOT = ROOT / "dev/packdev/darknet-worldgen-patch/src/main"
 TRADER_SOURCE = SOURCE_ROOT / "java/infinitedomain/darknet/entity/DarknetTrader.java"
 ENTITY_SOURCE = SOURCE_ROOT / "java/infinitedomain/darknet/entity/DarknetEntities.java"
-RENDERER_SOURCE = SOURCE_ROOT / "java/infinitedomain/darknet/client/DarknetTraderRenderer.java"
+CLIENT_SOURCE = SOURCE_ROOT / "java/infinitedomain/darknet/client/DarknetClient.java"
 
 
 def load(path: Path) -> dict:
@@ -41,10 +41,6 @@ for name in ["darknet_scrip", "ghost_market_cipher", "black_ledger_writ"]:
     if png_size(texture) != (32, 32):
         raise SystemExit(f"Broker economy icon is not 32x32: {texture}")
 
-skin = SOURCE_ROOT / "resources/assets/infinite_domain/textures/entity/darknet_broker.png"
-if png_size(skin) != (64, 64):
-    raise SystemExit("Darknet Broker skin is not an exact 64x64 wandering-trader UV sheet")
-
 modifier = load(ROOT / "kubejs/data/infinite_domain/neoforge/biome_modifier/darknet_trader.json")
 if modifier != {
     "type": "neoforge:add_spawns",
@@ -60,7 +56,7 @@ if modifier != {
 
 trader = TRADER_SOURCE.read_text(encoding="utf-8")
 entities = ENTITY_SOURCE.read_text(encoding="utf-8")
-renderer = RENDERER_SOURCE.read_text(encoding="utf-8")
+client = CLIENT_SOURCE.read_text(encoding="utf-8")
 for token in [
     "extends WanderingTrader", "DESPAWN_TICKS = 72_000", "EXCLUSION_RADIUS = 384.0",
     "DarknetGuard.isDarknet", "pos.getY() < 2", "Mob.checkMobSpawnRules",
@@ -78,9 +74,8 @@ for token in [
 ]:
     if token not in entities:
         raise SystemExit(f"Darknet Broker registration lost required behavior: {token}")
-for token in ["extends WanderingTraderRenderer", "textures/entity/darknet_broker.png"]:
-    if token not in renderer:
-        raise SystemExit(f"Darknet Broker renderer lost its custom skin: {token}")
+if "DARKNET_TRADER.get(), WanderingTraderRenderer::new" not in client:
+    raise SystemExit("Darknet Broker is missing its runtime trader renderer")
 
 expected_trade_lines = [
     'buy(offers, "kubejs:scraped_access_token", 16, 1, 12);',
@@ -144,8 +139,6 @@ with zipfile.ZipFile(JAR) as archive:
     required_entries = {
         "infinitedomain/darknet/entity/DarknetTrader.class",
         "infinitedomain/darknet/client/DarknetClient.class",
-        "infinitedomain/darknet/client/DarknetTraderRenderer.class",
-        "assets/infinite_domain/textures/entity/darknet_broker.png",
         "assets/infinite_domain_darknet_worldgen/lang/en_us.json",
     }
     missing = sorted(required_entries - names)
@@ -171,4 +164,4 @@ for token in [
     if token not in documentation:
         raise SystemExit(f"Darknet Broker documentation lost required detail: {token}")
 
-print("Audit passed: the Darknet-only Broker has its custom UV skin, eight buyback offers, ten retail offers, two premium ore recoveries, and 352-Scrip-equivalent emergency Anchor route.")
+print("Audit passed: the Darknet-only Broker has its runtime renderer, eight buyback offers, ten retail offers, two premium ore recoveries, and 352-Scrip-equivalent emergency Anchor route.")

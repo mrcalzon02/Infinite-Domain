@@ -6,18 +6,18 @@ import java.util.Locale;
 import javax.imageio.ImageIO;
 
 /**
- * Produces UV-identical Darknet variants of the installed Ice and Fire dragon art.
- * The operation is deterministic so updated upstream textures can be regenerated.
+ * Produces private previews from the installed Ice and Fire dragon art.
+ * Run from the repository root. Results stay under the ignored build directory.
  */
 public final class DragonTextureGenerator {
     private DragonTextureGenerator() {}
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 2) {
-            throw new IllegalArgumentException("Usage: DragonTextureGenerator <source models dir> <output models dir>");
+        if (args.length != 1) {
+            throw new IllegalArgumentException("Usage: DragonTextureGenerator <source models dir>");
         }
         Path source = Path.of(args[0]);
-        Path output = Path.of(args[1]);
+        Path output = Path.of("build", "darknet-local-preview", "dragon-models");
         int[] count = {0};
         try (var paths = Files.walk(source)) {
             paths.filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".png"))

@@ -1,6 +1,7 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "infinite_domain_cyberware:item/darknet_rightleg_blink_stride"
-  },
-  "parent": "minecraft:item/generated"
+    "layer0": "createcybernetics:item/basecyberware_rightleg_ironplated",
+    "layer1": "infinite_domain_cyberware:item/tier_darknet"
+  }
 }

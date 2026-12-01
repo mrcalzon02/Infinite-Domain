@@ -1,6 +1,7 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "infinite_domain_cyberware:item/calibrated_leftarm_mantis_drive"
-  },
-  "parent": "minecraft:item/generated"
+    "layer0": "createcybernetics:item/basecyberware_leftarm_ironplated",
+    "layer1": "infinite_domain_cyberware:item/tier_calibrated"
+  }
 }

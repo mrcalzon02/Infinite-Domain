@@ -1,9 +1,9 @@
 package infinitedomain.darknet.client;
 
-import com.github.alexthe666.iceandfire.entity.EntityDragonBase;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import infinitedomain.darknet.DarknetGuard;
+import infinitedomain.darknet.entity.DatavoreDragon;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -17,6 +17,9 @@ import net.minecraft.world.entity.LivingEntity;
 public final class DarknetEntityOverlayLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     public static final ResourceLocation CIRCUITRY = ResourceLocation.fromNamespaceAndPath("infinite_domain", "textures/entity/darknet_overlay_static.png");
     public static final ResourceLocation SHIMMER = ResourceLocation.fromNamespaceAndPath("infinite_domain", "textures/entity/darknet_overlay_shimmer.png");
+    private static final ResourceLocation DATAVORE_CIRCUITRY = ResourceLocation.fromNamespaceAndPath(
+        "infinite_domain", "textures/entity/datavore_circuitry.png"
+    );
 
     public DarknetEntityOverlayLayer(RenderLayerParent<T, M> parent) {
         super(parent);
@@ -28,11 +31,9 @@ public final class DarknetEntityOverlayLayer<T extends LivingEntity, M extends E
                        float ageInTicks, float netHeadYaw, float headPitch) {
         if (entity.isInvisible() || !DarknetGuard.isDarknet(entity.level())) return;
 
-        // Dragons already carry a complete bespoke digitized skin; the universal
-        // layer still marks them as active Darknet matter, but at normal opacity.
-        int light = entity instanceof EntityDragonBase ? packedLight : 0x00F000F0;
-        renderOverlay(poses, buffers, light, CIRCUITRY);
-        renderOverlay(poses, buffers, light, SHIMMER);
+        ResourceLocation circuitry = entity instanceof DatavoreDragon ? DATAVORE_CIRCUITRY : CIRCUITRY;
+        renderOverlay(poses, buffers, 0x00F000F0, circuitry);
+        renderOverlay(poses, buffers, 0x00F000F0, SHIMMER);
     }
 
     private void renderOverlay(PoseStack poses, MultiBufferSource buffers, int packedLight, ResourceLocation texture) {

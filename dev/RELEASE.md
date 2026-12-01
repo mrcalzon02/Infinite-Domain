@@ -4,6 +4,8 @@ Use the `Infinite-Domain-<version>-CurseForge.zip` asset with the CurseForge des
 
 The combined Last Days resource pack stays in the local authoring install pending redistribution clearance. New profiles use the mods’ default textures and Infinite Domain’s bundled KubeJS and companion-mod assets.
 
+The release uses an Infinite Domain Cyberspace assembly diagram and original Space Industry and Darknet Anchor art. Darknet creatures and Cyberware items use textures supplied at runtime by Minecraft and the pinned mods, alongside Infinite Domain's own overlays.
+
 Build and check a package from a committed revision with Git and Python 3.11 or later.
 
 ```powershell

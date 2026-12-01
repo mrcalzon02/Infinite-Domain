@@ -1,6 +1,7 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "infinite_domain_cyberware:item/seized_leftarm_cluster"
-  },
-  "parent": "minecraft:item/generated"
+    "layer0": "createcybernetics:item/component_actuator",
+    "layer1": "infinite_domain_cyberware:item/tier_degraded"
+  }
 }

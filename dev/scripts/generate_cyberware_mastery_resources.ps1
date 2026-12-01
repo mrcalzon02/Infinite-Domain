@@ -7,9 +7,14 @@ $ns = 'infinite_domain_cyberware'
 $assets = Join-Path $resources "assets\$ns"
 $data = Join-Path $resources "data\$ns"
 
-foreach ($generatedRoot in @($assets, $data, (Join-Path $resources 'data\cyber_ware_port'))) {
+foreach ($generatedRoot in @((Join-Path $assets 'models\item'), (Join-Path $assets 'lang'), $data, (Join-Path $resources 'data\cyber_ware_port'))) {
     if (Test-Path -LiteralPath $generatedRoot) {
-        Remove-Item -LiteralPath $generatedRoot -Recurse -Force
+        $resolvedRoot = (Resolve-Path -LiteralPath $resources).Path.TrimEnd('\') + '\'
+        $resolvedTarget = (Resolve-Path -LiteralPath $generatedRoot).Path
+        if (!$resolvedTarget.StartsWith($resolvedRoot, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Generated resources are outside the project: $resolvedTarget"
+        }
+        Remove-Item -LiteralPath $resolvedTarget -Recurse -Force
     }
 }
 
@@ -27,14 +32,35 @@ $regions = @(
     @{ slot='bone'; salvage='warped_frame_strut'; port='bone_upgrades_bonelacing'; create='boneupgrades_bonelacing'; component='component_plating'; ids=@('warped_lattice_splint','reclaimed_capacitor_frame','calibrated_gravitic_lacing','darknet_singularity_skeleton') },
     @{ slot='skin'; salvage='delaminated_dermis'; port='skin_upgrades_subdermal_spikes'; create='skinupgrades_subdermalarmor'; component='component_mesh'; ids=@('patchwork_dermal_mesh','reclaimed_reactive_dermis','calibrated_ablative_skin','darknet_nullweave') }
 )
-$components = @('frayed_neural_bus','cracked_optic_array','arrhythmic_pump_core','punctured_air_cell','fouled_metabolic_mesh','seized_rightarm_cluster','seized_leftarm_cluster','bent_rightleg_pair','bent_leftleg_pair','torn_myomer_bundle','warped_frame_strut','delaminated_dermis','ghost_circuit_lattice','quantum_synapse_matrix','void_shield_mesh','datavore_control_core')
+$componentTextures = [ordered]@{
+    frayed_neural_bus='component_fiberoptics'; cracked_optic_array='component_fiberoptics';
+    arrhythmic_pump_core='component_storage'; punctured_air_cell='component_storage';
+    fouled_metabolic_mesh='component_mesh'; seized_rightarm_cluster='component_actuator';
+    seized_leftarm_cluster='component_actuator'; bent_rightleg_pair='component_actuator';
+    bent_leftleg_pair='component_actuator'; torn_myomer_bundle='component_synthnerves';
+    warped_frame_strut='component_plating'; delaminated_dermis='component_mesh';
+    ghost_circuit_lattice='component_wiring'; quantum_synapse_matrix='component_ssd';
+    void_shield_mesh='component_mesh'; datavore_control_core='component_storage';
+}
+$components = @($componentTextures.Keys)
 $assemblies = @('ghost_circuit_lattice','quantum_synapse_matrix','void_shield_mesh','datavore_control_core')
+$tierBadges = @('degraded', 'reclaimed', 'calibrated', 'darknet')
 $chems = @('stim_autoinjector','immunoboost_autoinjector','roid_autoinjector','warp_autoinjector')
 $spaceParts = @('stellaris:heavy_metal_plate','stellaris:desh_ingot','stellaris:heavy_metal_plate')
 
 function Write-Json([string]$path, $value) {
     New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    $value | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $path -Encoding utf8
+    $json = ($value | ConvertTo-Json -Depth 30).Replace("`r`n", "`n")
+    [IO.File]::WriteAllText($path, "$json`n")
+}
+function Write-ItemModel([string]$id, [string]$baseTexture, [string]$badge) {
+    Write-Json (Join-Path $assets "models\item\$id.json") @{
+        parent='minecraft:item/generated'
+        textures=[ordered]@{
+            layer0="createcybernetics:item/$baseTexture"
+            layer1="${ns}:item/tier_$badge"
+        }
+    }
 }
 function Ingredient([string]$id) { return @{ item=$id } }
 function Engineering([string]$output, [string[]]$inputs) {
@@ -43,10 +69,10 @@ function Engineering([string]$output, [string[]]$inputs) {
     for ($i=0; $i -lt $inputs.Count; $i++) { $key[$letters[$i]] = Ingredient $inputs[$i] }
     $patterns = @('  A  ',' ABC ',' BDB ',' CEC ','  A  ')
     if ($inputs.Count -eq 1) { $patterns=@('     ','     ','  A  ','     ','     ') }
-    return [ordered]@{ type='createcybernetics:engineering_table'; accept_mirrored=$true; category='misc'; key=$key; pattern=$patterns; result=@{ count=1; id=$output } }
+    return [ordered]@{ type='createcybernetics:engineering_table'; accept_mirrored=$true; category='misc'; key=$key; pattern=$patterns; result=[ordered]@{ count=1; id=$output } }
 }
 
-New-Item -ItemType Directory -Path (Join-Path $assets 'models\item'), (Join-Path $assets 'textures\item'), (Join-Path $assets 'lang') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $assets 'models\item'), (Join-Path $assets 'lang') -Force | Out-Null
 $lang = [ordered]@{
     'tooltip.infinite_domain_cyberware.branch.0'='Degraded: low-durability hardware with an active fault';
     'tooltip.infinite_domain_cyberware.branch.1'='Reclaimed: stabilized donor hardware';
@@ -65,12 +91,16 @@ $lang = [ordered]@{
 }
 foreach ($component in $components) {
     $lang["item.$ns.$component"] = (Get-Culture).TextInfo.ToTitleCase(($component -replace '_',' '))
-    Write-Json (Join-Path $assets "models\item\$component.json") @{ parent='minecraft:item/generated'; textures=@{ layer0="${ns}:item/$component" } }
+    $badge = if ($component -in $assemblies) { 'darknet' } else { 'degraded' }
+    Write-ItemModel $component $componentTextures[$component] $badge
 }
-foreach ($region in $regions) { foreach ($id in $region.ids) {
-    $lang["item.$ns.$id"] = (Get-Culture).TextInfo.ToTitleCase(($id -replace '_',' '))
-    Write-Json (Join-Path $assets "models\item\$id.json") @{ parent='minecraft:item/generated'; textures=@{ layer0="${ns}:item/$id" } }
-} }
+foreach ($region in $regions) {
+    for ($tier=0; $tier -lt $tierBadges.Count; $tier++) {
+        $id = $region.ids[$tier]
+        $lang["item.$ns.$id"] = (Get-Culture).TextInfo.ToTitleCase(($id -replace '_',' '))
+        Write-ItemModel $id $region.create $tierBadges[$tier]
+    }
+}
 Write-Json (Join-Path $assets 'lang\en_us.json') $lang
 
 # Port implants become the twelve degraded donor cores.
@@ -113,20 +143,12 @@ for ($ri=0; $ri -lt $regions.Count; $ri++) {
         }
         Write-Json (Join-Path $data "recipe\$id.json") (Engineering "${ns}:$id" $inputs)
     }
-    Write-Json (Join-Path $data "tags\item\branches\$($region.slot).json") @{ replace=$false; values=($region.ids | ForEach-Object { "${ns}:$_" }) }
+    Write-Json (Join-Path $data "tags\item\branches\$($region.slot).json") ([ordered]@{ replace=$false; values=($region.ids | ForEach-Object { "${ns}:$_" }) })
 }
-Write-Json (Join-Path $data 'tags\item\salvage_components.json') @{ replace=$false; values=($components[0..11] | ForEach-Object { "${ns}:$_" }) }
-Write-Json (Join-Path $data 'tags\item\high_end_assemblies.json') @{ replace=$false; values=($assemblies | ForEach-Object { "${ns}:$_" }) }
+Write-Json (Join-Path $data 'tags\item\salvage_components.json') ([ordered]@{ replace=$false; values=($components[0..11] | ForEach-Object { "${ns}:$_" }) })
+Write-Json (Join-Path $data 'tags\item\high_end_assemblies.json') ([ordered]@{ replace=$false; values=($assemblies | ForEach-Object { "${ns}:$_" }) })
 
 # Recover obsolete Port clinic hardware into the authoritative Create Cybernetics machine.
 Write-Json (Join-Path $data 'recipe\recover_legacy_clinic.json') (Engineering 'createcybernetics:robosurgeon' @('cyber_ware_port:robo_surgeon','cyber_ware_port:surgery_chamber','createcybernetics:component_actuator','createcybernetics:component_wiring','createcybernetics:component_plating'))
 
-$javac='C:\Program Files\Pylo\MCreator\jdk\bin\javac.exe'
-$java='C:\Program Files\Pylo\MCreator\jdk\bin\java.exe'
-$toolClasses=Join-Path $project 'build\texture-tool'
-New-Item -ItemType Directory -Path $toolClasses -Force | Out-Null
-& $javac -d $toolClasses (Join-Path $root 'scripts\CyberwareTextureGenerator.java')
-if ($LASTEXITCODE -ne 0) { throw 'Texture generator compilation failed' }
-& $java -cp $toolClasses CyberwareTextureGenerator (Join-Path $root 'mods\createcybernetics-0.5.1-neoforge-1.21.1-HOTFIX.jar') (Join-Path $assets 'textures\item')
-if ($LASTEXITCODE -ne 0) { throw 'Texture generation failed' }
-Write-Output 'Generated 48 native implants, 16 custom parts, 75 recipes, models, language, tags, and textures.'
+Write-Output 'Generated 48 native implants, 16 custom parts, 75 recipes, layered item models, language, and tags.'

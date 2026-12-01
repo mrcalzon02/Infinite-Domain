@@ -1,6 +1,7 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "infinite_domain_cyberware:item/reclaimed_capacitor_frame"
-  },
-  "parent": "minecraft:item/generated"
+    "layer0": "createcybernetics:item/boneupgrades_bonelacing",
+    "layer1": "infinite_domain_cyberware:item/tier_reclaimed"
+  }
 }
