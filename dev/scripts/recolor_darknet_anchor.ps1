@@ -1,9 +1,7 @@
 param(
-    [string]$SourceDirectory = "ROOT_tools\darknet_anchor_source\assets\ae2\textures\block"
+    [string]$SourceDirectory = "ROOT_tools\darknet_anchor_source\assets\ae2\textures\block",
+    [string]$OutputDirectory = "kubejs\assets\ae2\textures\block"
 )
-
-$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$OutputDirectory = Join-Path $root 'build\darknet-local-preview\spatial-anchor'
 
 Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null

@@ -1,6 +1,7 @@
 # Darknet native ecology
 
-Companion mod 1.8.0 gives the Darknet its own native fauna and foliage.
+Companion mod 1.8.0 gives the Darknet a small native ecology instead of using
+ordinary Overworld animals with a post-process tint.
 
 ## Native creatures
 
@@ -18,9 +19,11 @@ higher. The biome modifiers target only `cyberspace:darknet_biome`, providing a
 second independent scope guard. These entities therefore cannot naturally
 populate the Overworld, Nether, End, or normal Cyberspace.
 
-The fauna use Minecraft's installed renderers and textures. The Darknet
-living-entity layer adds original red circuitry and animated shimmer. Vanilla
-renderer state still governs wolf variants, collars, and sleeping foxes.
+The base textures are exact vanilla UV transformations in matte black,
+oxblood, signal red, cyan, and restrained magenta. The existing universal
+Darknet living-entity layer adds the static circuit overlay and animated shimmer
+on top. Hounds have separate wild, tame, and angry base sheets; foxes have
+separate awake and sleeping sheets.
 
 ## Native foliage
 
@@ -67,8 +70,9 @@ The exact summon commands are:
 Use `/place feature infinite_domain:darknet_foliage` at a clear Darknet surface
 to validate the plant patch without waiting for fresh-chunk generation.
 
-Run `dev/scripts/generate_darknet_ecology_art.ps1` to repaint the four
-original foliage sprites. The reference and generation prompt are stored under
+Run `scripts/generate_darknet_ecology_art.ps1` to recreate the model-correct
+skins and foliage sprites from the installed 1.21.1 client textures and the
+approved palette. The reference and exact generation prompt are stored under
 `docs/art-direction/`. A full game restart is required after installing this
 ecology pass because it registers five new entity types and four new blocks.
 

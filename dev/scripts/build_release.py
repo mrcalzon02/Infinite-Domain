@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[2]
+RESOURCE_PACK_LOCK = "dev/last-days-release.json"
 OVERRIDES = (
     "config", "datapacks", "defaultconfigs", "kubejs", "mods",
     "LICENSE", "DARKNET-ASSETS-LICENSE.md",
@@ -83,7 +84,44 @@ def zip_info(name):
     return entry
 
 
-def build(revision, version, output, check_install):
+def write_resource_pack(archive, commit, resource_pack):
+    if not git("ls-tree", "--name-only", commit, "--", RESOURCE_PACK_LOCK):
+        if resource_pack is not None:
+            raise ValueError("The selected revision does not pin a Last Days archive")
+        return set()
+
+    lock = json.loads(git("show", f"{commit}:{RESOURCE_PACK_LOCK}"))
+    filename = lock["file"]
+    source = resource_pack or ROOT / "resourcepacks" / filename
+    if not source.is_file():
+        raise ValueError(f"Missing the pinned Last Days resource pack: {source}")
+    if digest(source, "sha256") != lock["sha256"]:
+        raise ValueError(f"Last Days resource pack does not match its release checksum: {source}")
+    with zipfile.ZipFile(source) as pack:
+        for name in ("pack.mcmeta", "LICENSE.txt", "credits.txt"):
+            pack.getinfo(name)
+        invalid = pack.testzip()
+        if invalid is not None:
+            raise ValueError(f"Last Days resource pack integrity check failed: {invalid}")
+
+    path = f"resourcepacks/{filename}"
+    entry = zip_info(f"overrides/{path}")
+    entry.compress_type = zipfile.ZIP_STORED
+    entry.file_size = source.stat().st_size
+    with source.open("rb") as contents, archive.open(entry, "w") as destination:
+        shutil.copyfileobj(contents, destination)
+
+    selected = [*lock["basePacks"], f"file/{filename}"]
+    archive.writestr(
+        zip_info("overrides/options.txt"),
+        f"version:{lock['optionsDataVersion']}\n"
+        f"resourcePacks:{json.dumps(selected, separators=(',', ':'))}\n"
+        "incompatibleResourcePacks:[]\n",
+    )
+    return {path.casefold(), "options.txt"}
+
+
+def build(revision, version, output, check_install, resource_pack):
     commit = git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").decode().strip()
     instance = json.loads(git("show", f"{commit}:minecraftinstance.json").decode("utf-8-sig"))
     pins = dependencies(instance)
@@ -116,6 +154,7 @@ def build(revision, version, output, check_install):
         archive_path = Path(temporary) / filename
         with zipfile.ZipFile(archive_path, "w") as archive:
             archive.writestr(zip_info("manifest.json"), json.dumps(manifest, indent=2) + "\n")
+            archive_names.update(write_resource_pack(archive, commit, resource_pack))
             source_path = Path(temporary) / "source.tar"
             with source_path.open("wb") as source:
                 subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", commit, "--", *OVERRIDES],
@@ -166,11 +205,12 @@ def main():
     parser.add_argument("--ref", default="HEAD", help="Committed revision to package")
     parser.add_argument("--version", required=True, help="Version for the manifest and ZIP filename")
     parser.add_argument("--output", type=Path, default=ROOT / "build" / "releases")
+    parser.add_argument("--resource-pack", type=Path, help="Path to the pinned Last Days runtime ZIP")
     parser.add_argument("--check-install", action="store_true", help="Check installed JARs against the release")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", args.version):
         parser.error("--version must be a version such as 1.0.0 or 1.0.0-rc.1")
-    build(args.ref, args.version, args.output.resolve(), args.check_install)
+    build(args.ref, args.version, args.output.resolve(), args.check_install, args.resource_pack)
 
 
 if __name__ == "__main__":

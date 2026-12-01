@@ -4,14 +4,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Creates private Ice and Fire skin previews under the repository's ignored build directory. */
+/** Recolors exact Ice and Fire UV sheets; never invents or rearranges UV islands. */
 public final class DatavoreSkinGenerator {
     private DatavoreSkinGenerator() {}
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 1) throw new IllegalArgumentException("Usage: DatavoreSkinGenerator <source-dir>");
-        Path source = Path.of(args[0]);
-        Path output = Path.of("build", "darknet-local-preview", "datavore");
+        if (args.length != 2) throw new IllegalArgumentException("Usage: DatavoreSkinGenerator <source-dir> <output-dir>");
+        Path source = Path.of(args[0]), output = Path.of(args[1]);
         Files.createDirectories(output);
         transform(source.resolve("electric_5.png"), output.resolve("datavore.png"), false);
         transform(source.resolve("electric_5_eyes.png"), output.resolve("datavore_eyes.png"), true);

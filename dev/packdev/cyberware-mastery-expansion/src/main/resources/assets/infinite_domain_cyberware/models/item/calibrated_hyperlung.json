@@ -1,7 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "createcybernetics:item/lungsupgrades_hyperoxygenation",
-    "layer1": "infinite_domain_cyberware:item/tier_calibrated"
-  }
+    "layer0": "infinite_domain_cyberware:item/calibrated_hyperlung"
+  },
+  "parent": "minecraft:item/generated"
 }

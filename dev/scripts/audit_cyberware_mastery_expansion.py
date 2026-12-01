@@ -34,11 +34,6 @@ implants = [item for region in regions for item in region]
 custom_ids = {f"{NS}:{item}" for item in implants + components}
 
 assert JAR.is_file(), f"missing {JAR}"
-upstream_jars = list((ROOT / "mods").glob("createcybernetics-*.jar"))
-assert len(upstream_jars) == 1, upstream_jars
-with zipfile.ZipFile(upstream_jars[0]) as jar:
-    upstream_entries = set(jar.namelist())
-
 with zipfile.ZipFile(JAR) as jar:
     names = set(jar.namelist())
     for required in (
@@ -52,19 +47,7 @@ with zipfile.ZipFile(JAR) as jar:
     models = {Path(name).stem for name in names if name.startswith(f"assets/{NS}/models/item/") and name.endswith(".json")}
     textures = {Path(name).stem for name in names if name.startswith(f"assets/{NS}/textures/item/") and name.endswith(".png")}
     assert models == set(implants + components), (len(models), set(implants + components) - models)
-    badges = ["tier_degraded", "tier_reclaimed", "tier_calibrated", "tier_darknet"]
-    assert textures == set(badges), textures
-    expected_badges = {item: badges[tier] for region in regions for tier, item in enumerate(region)}
-    expected_badges.update({item: badges[0] for item in components[:12]})
-    expected_badges.update({item: badges[3] for item in components[12:]})
-    for item in models:
-        model = json.loads(jar.read(f"assets/{NS}/models/item/{item}.json"))
-        assert model["parent"] == "minecraft:item/generated", item
-        base = model["textures"]["layer0"]
-        namespace, texture = base.split(":", 1)
-        assert namespace == "createcybernetics", (item, base)
-        assert f"assets/{namespace}/textures/{texture}.png" in upstream_entries, (item, base)
-        assert model["textures"]["layer1"] == f"{NS}:item/{expected_badges[item]}", item
+    assert textures == models, (len(textures), models - textures)
     assert not any(name.startswith("data/cyber_ware_port/") for name in names), "stale Port-master tags remain"
 
     recipe_names = sorted(name for name in names if name.startswith(f"data/{NS}/recipe/") and name.endswith(".json"))
@@ -107,6 +90,6 @@ assert all(offer["item"]["id"] not in {f"{NS}:{item}" for item in implants} for 
 
 print(
     "Cyberware mastery audit passed: 48 Create Cybernetics-native implants, "
-    "16 parts, 75 engineering recipes, 64 layered models with valid texture references, retired Port clinic, "
+    "16 parts, 75 engineering recipes, 64 model/texture pairs, retired Port clinic, "
     "space/Darknet gates, market prices, Echo offers, and quest progression."
 )

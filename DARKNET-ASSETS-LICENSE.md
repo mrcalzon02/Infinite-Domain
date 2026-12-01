@@ -9,8 +9,8 @@ to copy, adapt, integrate, redistribute, or build upon any of this pack's
 original Darknet work. No separate permission request or attribution beyond the
 MIT notice is required. This invitation includes, without limitation:
 
-- Darknet block, item, foliage, entity circuitry, Datavore circuitry, and
-  shimmer artwork;
+- Darknet entity, block, item, foliage, overlay, shimmer, and digitized-dragon
+  texture work;
 - native Darknet fauna and foliage;
 - data nodes, recovered-data loot, Darknet Extraction, and the Broker economy;
 - injector rejection and dimension-lock behavior;
@@ -22,10 +22,13 @@ MIT notice is required. This invitation includes, without limitation:
 
 ## Third-party boundaries
 
-This license covers original Infinite Domain contributions. The pack uses
-Minecraft, Ice and Fire, Applied Energistics 2, and Cyberspace resources from
-the installed dependencies. Upstream assets, mod binaries, names, trademarks,
-and other third-party material remain subject to the rights holders' licenses.
+This license covers only original Infinite Domain contributions. Some textures
+are transformative compatibility assets laid out against Minecraft, Ice and
+Fire, Cyberspace, or other third-party models and texture sheets. Those upstream
+works, mod binaries, names, trademarks, and other third-party material remain
+under their respective owners' licenses. This notice neither claims ownership
+of nor relicenses those upstream works. Users must observe the applicable
+upstream license when redistributing a derived or combined asset.
 
 ## MIT License
 

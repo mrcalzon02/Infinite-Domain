@@ -65,9 +65,9 @@
 **/__pycache__/
 **/*.pyc
 
-# Third-party/base resource packs and the combined Last Days working tree are
-# local-only pending redistribution clearance.
+# Keep the combined Last Days source tree. The large runtime ZIP is a release asset.
 /resourcepacks/*
+!/resourcepacks/LAST_DAYS_INFINITE_DOMAIN_1_21_1/
 
 # Generated/reference review payloads are reproducible and may contain upstream art.
 /docs/texture-audit/

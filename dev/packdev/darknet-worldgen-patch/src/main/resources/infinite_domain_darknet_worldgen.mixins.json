@@ -10,8 +10,11 @@
     "LegacyGeneratedStructureMixin"
   ],
   "client": [
+    "EnumDragonTexturesMixin",
     "EntityRenderDispatcherMixin",
     "HumanoidArmorLayerMixin",
+    "LegacyDragonArmorFeatureMixin",
+    "LegacyDragonRendererMixin",
     "LivingEntityRendererMixin"
   ],
   "server": [],

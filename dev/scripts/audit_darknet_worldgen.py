@@ -51,10 +51,14 @@ required_entries = {
     "infinite_domain_darknet_worldgen.mixins.json",
     "infinitedomain/darknet/DarknetWorldgenPatch.class",
     "infinitedomain/darknet/DarknetGuard.class",
+    "infinitedomain/darknet/DarknetDragonTextures.class",
     "infinitedomain/darknet/mixin/Darknetblock1Mixin.class",
     "infinitedomain/darknet/mixin/DragonUtilsMixin.class",
     "infinitedomain/darknet/mixin/IafDragonDestructionManagerMixin.class",
     "infinitedomain/darknet/mixin/LegacyGeneratedStructureMixin.class",
+    "infinitedomain/darknet/mixin/LegacyDragonRendererMixin.class",
+    "infinitedomain/darknet/mixin/EnumDragonTexturesMixin.class",
+    "infinitedomain/darknet/mixin/LegacyDragonArmorFeatureMixin.class",
     "infinitedomain/darknet/client/DarknetEntityOverlayLayer.class",
     "infinitedomain/darknet/mixin/LivingEntityRendererMixin.class",
     "infinitedomain/darknet/mixin/HumanoidArmorLayerMixin.class",
@@ -64,18 +68,17 @@ required_entries = {
     "infinitedomain/darknet/entity/DatavoreDragon.class",
     "infinitedomain/darknet/entity/DarknetEntities.class",
     "infinitedomain/darknet/mixin/EntityRenderDispatcherMixin.class",
-    "assets/infinite_domain/textures/entity/datavore_circuitry.png",
+    "assets/infinite_domain/textures/entity/datavore/datavore.png",
+    "assets/infinite_domain/textures/entity/datavore/datavore_eyes.png",
+    "assets/infinite_domain/textures/entity/datavore/datavore_skeleton.png",
 }
 with zipfile.ZipFile(patch_jar) as archive:
     missing_entries = sorted(required_entries - set(archive.namelist()))
     if missing_entries:
         raise SystemExit("Darknet worldgen companion mod is incomplete: " + ", ".join(missing_entries))
     mixin = json.loads(archive.read("infinite_domain_darknet_worldgen.mixins.json"))
-    if mixin.get("mixins") != ["Darknetblock1Mixin", "DragonUtilsMixin", "IafDragonDestructionManagerMixin", "LegacyGeneratedStructureMixin"] or mixin.get("client") != ["EntityRenderDispatcherMixin", "HumanoidArmorLayerMixin", "LivingEntityRendererMixin"] or not mixin.get("required"):
+    if mixin.get("mixins") != ["Darknetblock1Mixin", "DragonUtilsMixin", "IafDragonDestructionManagerMixin", "LegacyGeneratedStructureMixin"] or mixin.get("client") != ["EnumDragonTexturesMixin", "EntityRenderDispatcherMixin", "HumanoidArmorLayerMixin", "LegacyDragonArmorFeatureMixin", "LegacyDragonRendererMixin", "LivingEntityRendererMixin"] or not mixin.get("required"):
         raise SystemExit("Darknet worldgen mixin configuration is not exact")
-    packaged_textures = {name for name in archive.namelist() if name.endswith(".png")}
-    if packaged_textures != {name for name in required_entries if name.endswith(".png")}:
-        raise SystemExit("Unexpected texture in Darknet companion JAR")
     class_bytes = archive.read("infinitedomain/darknet/mixin/LegacyGeneratedStructureMixin.class")
     if int.from_bytes(class_bytes[6:8], "big") != 65:
         raise SystemExit("Darknet worldgen companion mod is not compiled for Java 21")
@@ -114,6 +117,29 @@ foundation_loot = json.loads((ROOT / "kubejs/data/cyberspace/loot_table/blocks/d
 if "cyberspace:darknetblock_1" not in json.dumps(foundation_loot):
     raise SystemExit("Mineable Darknet foundation does not drop itself")
 
+dragon_texture_root = ROOT / "dev/packdev/darknet-worldgen-patch/src/main/resources/assets/infinite_domain/textures/entity/darknet/models"
+dragon_textures = list(dragon_texture_root.glob("*dragon/*.png"))
+if len(dragon_textures) != 326:
+    raise SystemExit(f"Digitized dragon texture family is incomplete: expected 326, found {len(dragon_textures)}")
+for representative in [
+    dragon_texture_root / "firedragon/red_5.png",
+    dragon_texture_root / "icedragon/blue_5.png",
+    dragon_texture_root / "lightningdragon/electric_5.png",
+]:
+    if not representative.is_file():
+        raise SystemExit(f"Missing representative digitized dragon skin: {representative}")
+texture_mixin_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/mixin/EnumDragonTexturesMixin.java").read_text(encoding="utf-8")
+renderer_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/mixin/LegacyDragonRendererMixin.java").read_text(encoding="utf-8")
+armor_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/mixin/LegacyDragonArmorFeatureMixin.java").read_text(encoding="utf-8")
+for required in ["getTextureFromDragon", "getEyeTextureFromDragon", "getFireDragonSkullTextures", "getIceDragonSkullTextures", "getLightningDragonSkullTextures"]:
+    if required not in texture_mixin_source:
+        raise SystemExit(f"Darknet dragon full-entity texture redirect lost required hook: {required}")
+if "maleOverlay" not in renderer_source:
+    raise SystemExit("Darknet dragon male overlay is no longer digitized")
+for required in ["LegacyDragonArmorFeature", "ResourceLocation;toString", "digitize(nativeTexture)"]:
+    if required not in armor_source:
+        raise SystemExit(f"Darknet dragon armor redirect lost required behavior: {required}")
+
 entity_overlay_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/client/DarknetEntityOverlayLayer.java").read_text(encoding="utf-8")
 living_renderer_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/mixin/LivingEntityRendererMixin.java").read_text(encoding="utf-8")
 humanoid_armor_source = (ROOT / "dev/packdev/darknet-worldgen-patch/src/main/java/infinitedomain/darknet/mixin/HumanoidArmorLayerMixin.java").read_text(encoding="utf-8")
@@ -129,4 +155,4 @@ old_patches = sorted(path.name for path in (ROOT / "mods").glob("infinite-domain
 if old_patches:
     raise SystemExit("Duplicate Darknet worldgen companion mods: " + ", ".join(old_patches))
 
-print("Audit passed: Darknet worldgen, dragon protection, and the authored entity, armor, and Datavore overlays are packaged.")
+print("Audit passed: Darknet worldgen and dragon protections are intact; 326 dragon textures plus universal living-entity/player circuitry, shimmer, and armor overlays are packaged.")

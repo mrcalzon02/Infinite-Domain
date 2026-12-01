@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import struct
 import zipfile
 from pathlib import Path
 
@@ -15,7 +16,9 @@ with zipfile.ZipFile(JAR) as archive:
         "infinitedomain/darknet/entity/DatavoreDragon.class",
         "infinitedomain/darknet/entity/DarknetEntities.class",
         "infinitedomain/darknet/mixin/EntityRenderDispatcherMixin.class",
-        "assets/infinite_domain/textures/entity/datavore_circuitry.png",
+        "assets/infinite_domain/textures/entity/datavore/datavore.png",
+        "assets/infinite_domain/textures/entity/datavore/datavore_eyes.png",
+        "assets/infinite_domain/textures/entity/datavore/datavore_skeleton.png",
         "assets/infinite_domain_darknet_worldgen/lang/en_us.json",
     }
     missing = sorted(required - entries)
@@ -55,15 +58,18 @@ for reward in reward_ids[:6]:
     if reward.removeprefix("kubejs:") not in startup:
         raise SystemExit(f"Datavore reward item is not registered: {reward}")
 
-renderer_class = SOURCE.parents[1] / "mixin/EntityRenderDispatcherMixin.java"
-if "IafEntityRegistry.LIGHTNING_DRAGON.get()" not in renderer_class.read_text(encoding="utf-8"):
-    raise SystemExit("Datavore is missing its installed Ice and Fire renderer")
-overlay_class = SOURCE.parents[1] / "client/DarknetEntityOverlayLayer.java"
-if "entity instanceof DatavoreDragon ? DATAVORE_CIRCUITRY" not in overlay_class.read_text(encoding="utf-8"):
-    raise SystemExit("Datavore is missing its original circuitry overlay")
+texture_root = ROOT / "dev/packdev/darknet-worldgen-patch/src/main/resources/assets/infinite_domain/textures/entity/datavore"
+dimensions = []
+for name in ["datavore.png", "datavore_eyes.png", "datavore_skeleton.png"]:
+    data = (texture_root / name).read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"Datavore texture is not PNG: {name}")
+    dimensions.append(struct.unpack(">II", data[16:24]))
+if len(set(dimensions)) != 1:
+    raise SystemExit(f"Datavore UV sheets do not share exact dimensions: {dimensions}")
 
 duplicates = [p.name for p in (ROOT / "mods").glob("infinite-domain-darknet-worldgen-*.jar") if p != JAR]
 if duplicates:
     raise SystemExit("Duplicate companion mod jars: " + ", ".join(sorted(duplicates)))
 
-print("Audit passed: the Datavore Dragon has its installed lightning renderer, violet circuitry, radius gate, 1,000 HP, boss bar, persistence, and loot.")
+print("Audit passed: Datavore Dragon is registered, naturally radius-gated to the Darknet, 1,000 HP, boss-barred, exact-UV skinned, persistent, and carries complete apocalyptic loot.")

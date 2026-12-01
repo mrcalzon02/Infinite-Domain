@@ -1,4 +1,4 @@
-"""Validate the Darknet-only fauna, runtime renderers, foliage, and worldgen."""
+"""Validate the Darknet-only fauna, UV skins, foliage, worldgen, and built jar."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ JAR = ROOT / "mods/infinite-domain-darknet-worldgen-1.8.0.jar"
 SOURCE = ROOT / "dev/packdev/darknet-worldgen-patch/src/main"
 JAVA = SOURCE / "java/infinitedomain/darknet"
 RESOURCES = SOURCE / "resources"
+VANILLA = Path(r"C:\Users\Admin\curseforge\minecraft\Install\versions\1.21.1\1.21.1.jar")
 
 
 def load(path: Path) -> dict:
@@ -74,12 +75,11 @@ for token in [
     if token not in rules_source:
         raise SystemExit(f"Fauna spawn guard lost required behavior: {token}")
 for token in [
-    "DARKNET_RABBIT.get(), RabbitRenderer::new", "DARKNET_COW.get(), CowRenderer::new",
-    "DARKNET_HOUND.get(), WolfRenderer::new", "DARKNET_FOX.get(), FoxRenderer::new",
-    "DARKNET_SLIME.get(), SlimeRenderer::new",
+    "DarknetRabbitRenderer::new", "DarknetCowRenderer::new", "DarknetWolfRenderer::new",
+    "DarknetFoxRenderer::new", "DarknetSlimeRenderer::new",
 ]:
     if token not in client_source:
-        raise SystemExit(f"Missing runtime fauna renderer: {token}")
+        raise SystemExit(f"Missing custom fauna renderer: {token}")
 
 for class_name, tokens in {
     "DarknetRabbit.java": ["getBreedOffspring", "DARKNET_RABBIT", "setVariant"],
@@ -92,6 +92,24 @@ for class_name, tokens in {
     for token in tokens:
         if token not in source:
             raise SystemExit(f"{class_name} lost behavior: {token}")
+
+skin_sources = {
+    "rabbit.png": "assets/minecraft/textures/entity/rabbit/brown.png",
+    "cow.png": "assets/minecraft/textures/entity/cow/cow.png",
+    "wolf.png": "assets/minecraft/textures/entity/wolf/wolf.png",
+    "wolf_tame.png": "assets/minecraft/textures/entity/wolf/wolf_tame.png",
+    "wolf_angry.png": "assets/minecraft/textures/entity/wolf/wolf_angry.png",
+    "fox.png": "assets/minecraft/textures/entity/fox/fox.png",
+    "fox_sleep.png": "assets/minecraft/textures/entity/fox/fox_sleep.png",
+    "slime.png": "assets/minecraft/textures/entity/slime/slime.png",
+}
+skin_root = RESOURCES / "assets/infinite_domain/textures/entity/darknet"
+with zipfile.ZipFile(VANILLA) as vanilla:
+    for skin, vanilla_entry in skin_sources.items():
+        actual = png_size(skin_root / skin)
+        expected = png_size_bytes(vanilla.read(vanilla_entry))
+        if actual != expected:
+            raise SystemExit(f"{skin} does not preserve its exact vanilla UV dimensions: {actual} != {expected}")
 
 startup = (ROOT / "kubejs/startup_scripts/main.js").read_text(encoding="utf-8")
 foliage = ["darknet_signal_grass", "darknet_packet_fern", "darknet_cipher_bloom", "darknet_blackroot_shrub"]
@@ -192,7 +210,12 @@ with zipfile.ZipFile(JAR) as archive:
     required = {
         "infinitedomain/darknet/entity/DarknetFaunaRules.class",
         *{f"infinitedomain/darknet/entity/{class_name}.class" for class_name, *_ in entities.values()},
-        "infinitedomain/darknet/client/DarknetClient.class",
+        "infinitedomain/darknet/client/DarknetRabbitRenderer.class",
+        "infinitedomain/darknet/client/DarknetCowRenderer.class",
+        "infinitedomain/darknet/client/DarknetWolfRenderer.class",
+        "infinitedomain/darknet/client/DarknetFoxRenderer.class",
+        "infinitedomain/darknet/client/DarknetSlimeRenderer.class",
+        *{f"assets/infinite_domain/textures/entity/darknet/{skin}" for skin in skin_sources},
         *{f"data/infinite_domain_darknet_worldgen/loot_table/entities/{entity}.json" for entity in entities},
         "DARKNET-ASSETS-LICENSE.md",
     }

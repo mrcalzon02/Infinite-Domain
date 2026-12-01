@@ -77,9 +77,9 @@ stack. It does not multiply these premium bonuses.
 `docs/art-direction/darknet-broker-reference.png` and
 `docs/art-direction/darknet-broker-items-reference.png` are the built-in
 image-generation references; their exact prompts are stored beside them.
-`dev/scripts/generate_darknet_broker_art.ps1` produces the three 32×32 item
-textures from the checked-in reference strip. The Broker uses the installed
-Minecraft trader renderer with the pack's Darknet circuitry and shimmer.
+`scripts/generate_darknet_broker_art.ps1` deterministically extracts and recolors
+Minecraft's exact wandering-trader UV sheet and produces the three 32×32 item
+textures from the checked-in reference strip.
 
 The companion mod is `infinite-domain-darknet-worldgen-1.8.0.jar`. Entity, item,
 and renderer registration require a full game restart.
