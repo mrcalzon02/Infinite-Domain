@@ -2,9 +2,12 @@ package infinitedomain.bootcompat;
 
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +20,17 @@ public final class BootDataCompat {
 
     public BootDataCompat(IEventBus bus) {
         bus.addListener(EventPriority.LOWEST, this::registerJellyAttributes);
+        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) {
+            bus.addListener(this::registerShipManagerPayload);
+        }
+    }
+
+    private void registerShipManagerPayload(RegisterPayloadHandlersEvent event) {
+        boolean affectedRelease = ModList.get().getModContainerById("shipregistry")
+            .map(mod -> "1.1".equals(mod.getModInfo().getVersion().toString())).orElse(false);
+        if (affectedRelease) {
+            ShipManagerCompat.registerReply(event);
+        }
     }
 
     @SuppressWarnings("unchecked")

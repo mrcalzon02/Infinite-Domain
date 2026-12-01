@@ -1,4 +1,4 @@
-"""Build the project-owned tag compatibility jar without modifying upstream jars."""
+"""Build the project-owned boot compatibility jar against the installed dependencies."""
 from pathlib import Path
 import hashlib
 import shutil
@@ -20,12 +20,15 @@ def main():
         'com/mojang/datafixerupper/8.0.16/datafixerupper-8.0.16.jar',
         'com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar',
         'net/neoforged/mergetool/2.0.7/mergetool-2.0.7-api.jar',
+        'io/netty/netty-buffer/4.1.97.Final/netty-buffer-4.1.97.Final.jar',
+        'io/netty/netty-common/4.1.97.Final/netty-common-4.1.97.Final.jar',
     ]
     dependencies = [libraries / p for p in relative]
     dependencies += list(libraries.glob('net/neoforged/neoforgespi/*/*.jar'))
     dependencies += list(libraries.glob('org/apache/maven/maven-artifact/*/*.jar'))
     dependencies += list(libraries.glob('com/google/code/gson/gson/*/*.jar'))
     dependencies += list(libraries.glob('org/slf4j/slf4j-api/*/*.jar'))
+    dependencies.append(ROOT / 'mods/shipmanager-1.1.jar')
     assert all(p.is_file() for p in dependencies), 'Missing compiler dependency'
     build = PROJECT / 'build'
     classes = build / 'classes'

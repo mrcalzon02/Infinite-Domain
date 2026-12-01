@@ -36,6 +36,12 @@ speed to 0.2 plus 0.1 times size, and attack damage to size. It does not registe
 a fallback for future Jaffabricate releases or entities already present in the
 default supplier table. Review the compatibility hook when updating the mod.
 
+Ship Manager **1.1** installs its ship registry screen reply only on the physical
+client. The module registers the same channel, codec and protocol version on the
+dedicated server so NeoForge can negotiate and encode the reply. The installed
+Ship Manager owns the receive handler, GUI and serverbound actions. The build
+uses the CurseForge-installed `mods/shipmanager-1.1.jar` as a compile dependency.
+
 The dimension loader hook quarantines only Linear Bearing's exact known legacy
 block payload when both upstream resource owners and the identical counterpart
 match. It logs the correction and preserves changed payloads and user overrides.
