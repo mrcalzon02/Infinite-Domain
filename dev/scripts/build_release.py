@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -25,6 +26,28 @@ LOCAL_CONFIG = {
     "config/roughlyenoughitems/hints.json",
     "config/sodium-fingerprint.json",
 }
+
+
+LOSTCITIES_COMPAT_JAR = "infinite-domain-lostcities-highway-compat-1.0.0.jar"
+LOSTCITIES_MIXIN_CONFIG = "infinite_domain_lostcities_highway_compat.mixins.json"
+LOSTCITIES_MIXIN_SOURCE = ("dev/packdev/lostcities-highway-compat/src/main/resources/"
+                          + LOSTCITIES_MIXIN_CONFIG)
+
+
+def verify_lostcities_compat(content, expected_config):
+    """Reject a committed companion JAR that omits the selected revision's mixins."""
+    config = json.loads(expected_config)
+    with zipfile.ZipFile(io.BytesIO(content)) as jar:
+        entries = set(jar.namelist())
+        if (LOSTCITIES_MIXIN_CONFIG not in entries
+                or jar.read(LOSTCITIES_MIXIN_CONFIG) != expected_config):
+            raise ValueError(f"Stale {LOSTCITIES_COMPAT_JAR}: rebuild from selected revision (mixin config differs)")
+        package = config["package"].replace(".", "/")
+        for side in ("mixins", "client", "server"):
+            for name in config.get(side, []):
+                member = f"{package}/{name.replace('.', '/')}.class"
+                if member not in entries:
+                    raise ValueError(f"Stale {LOSTCITIES_COMPAT_JAR}: missing compiled mixin {member}")
 
 
 def git(*args):
@@ -125,6 +148,9 @@ def build(revision, version, output, check_install, resource_pack):
     commit = git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").decode().strip()
     instance = json.loads(git("show", f"{commit}:minecraftinstance.json").decode("utf-8-sig"))
     pins = dependencies(instance)
+    lostcities_config = (git("show", f"{commit}:{LOSTCITIES_MIXIN_SOURCE}")
+                         if git("ls-tree", "--name-only", commit, "--", LOSTCITIES_MIXIN_SOURCE)
+                         else None)
     loader = instance["baseModLoader"]
     if (not loader["name"].startswith("neoforge-")
             or loader["minecraftVersion"] != instance["gameVersion"]):
@@ -171,6 +197,8 @@ def build(revision, version, output, check_install, resource_pack):
                             raise ValueError(f"Unexpected override mod: {member.name}")
                         with source.extractfile(member) as stream:
                             content = stream.read()
+                        if path.name == LOSTCITIES_COMPAT_JAR and lostcities_config is not None:
+                            verify_lostcities_compat(content, lostcities_config)
                         owned_mods[path.name] = hashlib.sha256(content).hexdigest()
                         archive.writestr(zip_info(f"overrides/{path}"), content)
                     else:
@@ -181,6 +209,8 @@ def build(revision, version, output, check_install, resource_pack):
                     if member.name.casefold() in archive_names:
                         raise ValueError(f"Duplicate release path: {member.name}")
                     archive_names.add(member.name.casefold())
+        if lostcities_config is not None and LOSTCITIES_COMPAT_JAR not in owned_mods:
+            raise ValueError(f"Missing required companion JAR: {LOSTCITIES_COMPAT_JAR}")
         if not owned_mods:
             raise ValueError("The release must contain the project-built JARs")
         if check_install:
