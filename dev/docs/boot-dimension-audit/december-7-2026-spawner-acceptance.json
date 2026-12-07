@@ -1,0 +1,20 @@
+{
+  "revision": "e9e82894775fec659fcef6fd9113087a1cd93e59",
+  "runner": "OLD-CORE30-homebrew",
+  "workflow": "https://github.com/mrcalzon02/Dens-Mortis/actions/runs/47928826835",
+  "job": 147011392876,
+  "planned_chunks": 200,
+  "completed_chunks": 200,
+  "saved_chunks": 3849,
+  "full_chunks": 410,
+  "valid_spawners": 137,
+  "spawners_with_spawn_data": 137,
+  "invalid_spawners": 0,
+  "log_spawner_errors": 0,
+  "limitations": [
+    "Dedicated server test, excludes client-only Sodium and mcqoy per established policy.",
+    "Not a clean-client acceptance test.",
+    "Cybernetics loot fixes were not yet included in this benchmark.",
+    "Natural vanilla structure starts: 2; no claim of comprehensive custom structure placement coverage."
+  ]
+}
