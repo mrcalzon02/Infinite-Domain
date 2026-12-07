@@ -3,6 +3,12 @@
   "minVersion": "0.8",
   "package": "infinitedomain.bootcompat.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["TagLoaderMixin", "DimensionPhysicsLoaderMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "mixins": [
+    "TagLoaderMixin",
+    "DimensionPhysicsLoaderMixin",
+    "CreativeTabContentsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
