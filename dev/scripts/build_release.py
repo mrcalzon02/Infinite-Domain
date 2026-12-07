@@ -34,20 +34,29 @@ LOSTCITIES_MIXIN_SOURCE = ("dev/packdev/lostcities-highway-compat/src/main/resou
                           + LOSTCITIES_MIXIN_CONFIG)
 
 
-def verify_lostcities_compat(content, expected_config):
+BOOT_COMPAT_JAR = "infinite-domain-boot-data-compat-1.0.0.jar"
+BOOT_COMPAT_MIXIN_CONFIG = "infinite_domain_boot_data_compat.mixins.json"
+BOOT_COMPAT_MIXIN_SOURCE = ("dev/packdev/boot-data-compat/src/main/resources/"
+                            + BOOT_COMPAT_MIXIN_CONFIG)
+
+
+def verify_companion(content, expected_config, jar_name, config_name):
     """Reject a committed companion JAR that omits the selected revision's mixins."""
     config = json.loads(expected_config)
     with zipfile.ZipFile(io.BytesIO(content)) as jar:
         entries = set(jar.namelist())
-        if (LOSTCITIES_MIXIN_CONFIG not in entries
-                or jar.read(LOSTCITIES_MIXIN_CONFIG) != expected_config):
-            raise ValueError(f"Stale {LOSTCITIES_COMPAT_JAR}: rebuild from selected revision (mixin config differs)")
+        if config_name not in entries or jar.read(config_name) != expected_config:
+            raise ValueError(f"Stale {jar_name}: rebuild from selected revision (mixin config differs)")
         package = config["package"].replace(".", "/")
         for side in ("mixins", "client", "server"):
             for name in config.get(side, []):
                 member = f"{package}/{name.replace('.', '/')}.class"
                 if member not in entries:
-                    raise ValueError(f"Stale {LOSTCITIES_COMPAT_JAR}: missing compiled mixin {member}")
+                    raise ValueError(f"Stale {jar_name}: missing compiled mixin {member}")
+
+
+def verify_lostcities_compat(content, expected_config):
+    verify_companion(content, expected_config, LOSTCITIES_COMPAT_JAR, LOSTCITIES_MIXIN_CONFIG)
 
 
 def git(*args):
@@ -107,6 +116,36 @@ def zip_info(name):
     return entry
 
 
+def build_tracked_resource_pack(commit, source_tree, destination):
+    """Package exactly the committed resource tree; no dependency on a stale local ZIP."""
+    prefix = PurePosixPath(source_tree)
+    if prefix.is_absolute() or ".." in prefix.parts or prefix.parts[0] != "resourcepacks":
+        raise ValueError("Unexpected tracked resource pack source")
+    names = set()
+    with TemporaryDirectory() as temp:
+        tar_path = Path(temp) / "pack.tar"
+        with tar_path.open("wb") as stream:
+            subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar",
+                            commit, "--", source_tree], stdout=stream, check=True)
+        with tarfile.open(tar_path, "r|") as source, zipfile.ZipFile(destination, "w") as pack:
+            for member in source:
+                if member.isdir():
+                    continue
+                rel = PurePosixPath(member.name).relative_to(prefix)
+                name = rel.as_posix()
+                if not member.isfile() or rel.is_absolute() or ".." in rel.parts:
+                    raise ValueError(f"Unexpected resource pack entry: {member.name}")
+                if name.casefold() in names:
+                    raise ValueError(f"Case-insensitive resource path collision: {name}")
+                if name.startswith("assets/") and "/optifine/" not in name:
+                    if not re.fullmatch(r"assets/[a-z0-9_.-]+/[a-z0-9_./-]+", name):
+                        raise ValueError(f"Invalid runtime resource path: {name}")
+                names.add(name.casefold())
+                with source.extractfile(member) as stream, pack.open(zip_info(name), "w") as out:
+                    shutil.copyfileobj(stream, out)
+    return destination
+
+
 def write_resource_pack(archive, commit, resource_pack):
     if not git("ls-tree", "--name-only", commit, "--", RESOURCE_PACK_LOCK):
         if resource_pack is not None:
@@ -115,24 +154,29 @@ def write_resource_pack(archive, commit, resource_pack):
 
     lock = json.loads(git("show", f"{commit}:{RESOURCE_PACK_LOCK}"))
     filename = lock["file"]
-    source = resource_pack or ROOT / "resourcepacks" / filename
-    if not source.is_file():
-        raise ValueError(f"Missing the pinned Last Days resource pack: {source}")
-    if digest(source, "sha256") != lock["sha256"]:
-        raise ValueError(f"Last Days resource pack does not match its release checksum: {source}")
-    with zipfile.ZipFile(source) as pack:
-        for name in ("pack.mcmeta", "LICENSE.txt", "credits.txt"):
-            pack.getinfo(name)
-        invalid = pack.testzip()
-        if invalid is not None:
-            raise ValueError(f"Last Days resource pack integrity check failed: {invalid}")
-
-    path = f"resourcepacks/{filename}"
-    entry = zip_info(f"overrides/{path}")
-    entry.compress_type = zipfile.ZIP_STORED
-    entry.file_size = source.stat().st_size
-    with source.open("rb") as contents, archive.open(entry, "w") as destination:
-        shutil.copyfileobj(contents, destination)
+    with TemporaryDirectory() as temporary:
+        if "sourceTree" in lock:
+            if resource_pack is not None:
+                raise ValueError("This revision builds Last Days from its committed source; external ZIP overrides are not accepted")
+            source = build_tracked_resource_pack(commit, lock["sourceTree"], Path(temporary) / filename)
+        else:
+            source = resource_pack or ROOT / "resourcepacks" / filename
+            if not source.is_file():
+                raise ValueError(f"Missing the pinned Last Days resource pack: {source}")
+            if digest(source, "sha256") != lock["sha256"]:
+                raise ValueError(f"Last Days resource pack does not match its release checksum: {source}")
+        with zipfile.ZipFile(source) as pack:
+            for name in ("pack.mcmeta", "LICENSE.txt", "credits.txt"):
+                pack.getinfo(name)
+            invalid = pack.testzip()
+            if invalid is not None:
+                raise ValueError(f"Last Days resource pack integrity check failed: {invalid}")
+        path = f"resourcepacks/{filename}"
+        entry = zip_info(f"overrides/{path}")
+        entry.compress_type = zipfile.ZIP_STORED
+        entry.file_size = source.stat().st_size
+        with source.open("rb") as contents, archive.open(entry, "w") as destination:
+            shutil.copyfileobj(contents, destination)
 
     selected = [*lock["basePacks"], f"file/{filename}"]
     archive.writestr(
@@ -151,6 +195,9 @@ def build(revision, version, output, check_install, resource_pack):
     lostcities_config = (git("show", f"{commit}:{LOSTCITIES_MIXIN_SOURCE}")
                          if git("ls-tree", "--name-only", commit, "--", LOSTCITIES_MIXIN_SOURCE)
                          else None)
+    boot_config = (git("show", f"{commit}:{BOOT_COMPAT_MIXIN_SOURCE}")
+                   if git("ls-tree", "--name-only", commit, "--", BOOT_COMPAT_MIXIN_SOURCE)
+                   else None)
     loader = instance["baseModLoader"]
     if (not loader["name"].startswith("neoforge-")
             or loader["minecraftVersion"] != instance["gameVersion"]):
@@ -199,6 +246,8 @@ def build(revision, version, output, check_install, resource_pack):
                             content = stream.read()
                         if path.name == LOSTCITIES_COMPAT_JAR and lostcities_config is not None:
                             verify_lostcities_compat(content, lostcities_config)
+                        if path.name == BOOT_COMPAT_JAR and boot_config is not None:
+                            verify_companion(content, boot_config, BOOT_COMPAT_JAR, BOOT_COMPAT_MIXIN_CONFIG)
                         owned_mods[path.name] = hashlib.sha256(content).hexdigest()
                         archive.writestr(zip_info(f"overrides/{path}"), content)
                     else:
@@ -211,6 +260,8 @@ def build(revision, version, output, check_install, resource_pack):
                     archive_names.add(member.name.casefold())
         if lostcities_config is not None and LOSTCITIES_COMPAT_JAR not in owned_mods:
             raise ValueError(f"Missing required companion JAR: {LOSTCITIES_COMPAT_JAR}")
+        if boot_config is not None and BOOT_COMPAT_JAR not in owned_mods:
+            raise ValueError(f"Missing required companion JAR: {BOOT_COMPAT_JAR}")
         if not owned_mods:
             raise ValueError("The release must contain the project-built JARs")
         if check_install:
