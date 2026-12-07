@@ -6,7 +6,9 @@
   "mixins": [
     "TagLoaderMixin",
     "DimensionPhysicsLoaderMixin",
-    "CreativeTabContentsMixin"
+    "CreativeTabContentsMixin",
+    "StellarisFluidRecipeMixin",
+    "ClientModelResourceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
