@@ -9,6 +9,8 @@ REPAIRED = frozenset("assets/" + p + ".png.mcmeta" for p in (
     "spore/textures/item/scythe", "spore/textures/item/great_sword",
     "spore/textures/item/rapier", "spore/textures/item/halberd",
     "spore/textures/item/mace",
+    *("enviromine/textures/block/" + name for name in
+      ("block_gas", "block_gas_fire", "davy_lamp_gas", "davy_lamp_lit")),
     "biggerreactors/textures/block/cyanite_reprocessor_active",
     "ae2/textures/block/mysterious_cube_end_emissive",
     "ae2lt/textures/block/overload_crystal_block",

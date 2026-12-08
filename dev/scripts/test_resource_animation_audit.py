@@ -34,7 +34,7 @@ class AnimationAuditTests(unittest.TestCase):
         self.assertEqual(len(result["target_failures"]), 0)
         self.assertEqual(len(result["other_diagnostics"]), 1)
         result = audit([], lambda n: None, lambda n: None)
-        self.assertEqual(len(result["target_failures"]), 13)
+        self.assertEqual(len(result["target_failures"]), 17)
 
 
 if __name__ == "__main__":
