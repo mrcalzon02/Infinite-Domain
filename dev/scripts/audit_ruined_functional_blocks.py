@@ -92,9 +92,6 @@ def audit_nbt(path: Path, apply: bool, violations: list[dict[str, Any]]) -> dict
         if target != source:
             source_by_index[index] = source
 
-    if not source_by_index:
-        return None
-
     instances = Counter()
     stripped_block_entities = 0
     for block_tag in document["blocks"].value.values:
@@ -109,6 +106,9 @@ def audit_nbt(path: Path, apply: bool, violations: list[dict[str, Any]]) -> dict
                 stripped_block_entities += 1
                 if apply:
                     block.pop("nbt", None)
+
+    if not source_by_index:
+        return None
 
     if apply:
         new_palette: list[Tag] = []
