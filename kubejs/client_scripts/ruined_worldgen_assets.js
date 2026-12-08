@@ -1,140 +1,370 @@
-// [SYSTEM REPORT] Ruined worldgen visual assets for KubeJS 2101.
-//
-// The startup registry intentionally does not call removed builder methods such as
-// setBlockstateJson/setModelJson. These assets are generated in the LAST client
-// asset stage so they override KubeJS's default generated blockstate/model data.
-
-const RUINED_CRACK_TEXTURE = 'minecraft:block/destroy_stage_5'
-
-function ruinedCrackFaces() {
-    return {
-        down:  { texture: '#crack' },
-        up:    { texture: '#crack' },
-        north: { texture: '#crack' },
-        south: { texture: '#crack' },
-        west:  { texture: '#crack' },
-        east:  { texture: '#crack' }
+// Infinite Domain: inert ruined workstation visual assets, based on the installed Minecraft 1.21.1 model contract.
+// The Last Days destroy_stage_5 is fully opaque; do not use mining overlays as permanent geometry.
+// Preserve native face UVs and shapes. Register in kubejs namespace, matching the block registry.
+// All models intentionally inherit the currently selected resource pack; legacy infinite_domain aliases remain available.
+const RUINED_VISUAL_CONTRACT = {
+    "ruined_furnace": {
+        "parent": "minecraft:block/furnace",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_furnace",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_furnace"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_furnace",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_furnace",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_smoker": {
+        "parent": "minecraft:block/smoker",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_smoker",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_smoker"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_smoker",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_smoker",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_blast_furnace": {
+        "parent": "minecraft:block/blast_furnace",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_blast_furnace",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_blast_furnace"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_blast_furnace",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_blast_furnace",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_stonecutter": {
+        "parent": "minecraft:block/stonecutter",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_stonecutter",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_stonecutter"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_stonecutter",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_stonecutter",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_smithing_table": {
+        "parent": "minecraft:block/smithing_table",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_smithing_table"
+                }
+            }
+        }
+    },
+    "ruined_grindstone": {
+        "parent": "minecraft:block/grindstone",
+        "blockstate": {
+            "variants": {
+                "face=ceiling,facing=east": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 180,
+                    "y": 270
+                },
+                "face=ceiling,facing=north": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 180,
+                    "y": 180
+                },
+                "face=ceiling,facing=south": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 180
+                },
+                "face=ceiling,facing=west": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 180,
+                    "y": 90
+                },
+                "face=floor,facing=east": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "y": 90
+                },
+                "face=floor,facing=north": {
+                    "model": "kubejs:block/ruined_grindstone"
+                },
+                "face=floor,facing=south": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "y": 180
+                },
+                "face=floor,facing=west": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "y": 270
+                },
+                "face=wall,facing=east": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 90,
+                    "y": 90
+                },
+                "face=wall,facing=north": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 90
+                },
+                "face=wall,facing=south": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 90,
+                    "y": 180
+                },
+                "face=wall,facing=west": {
+                    "model": "kubejs:block/ruined_grindstone",
+                    "x": 90,
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_cartography_table": {
+        "parent": "minecraft:block/cartography_table",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_cartography_table"
+                }
+            }
+        }
+    },
+    "ruined_fletching_table": {
+        "parent": "minecraft:block/fletching_table",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_fletching_table"
+                }
+            }
+        }
+    },
+    "ruined_loom": {
+        "parent": "minecraft:block/loom",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_loom",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_loom"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_loom",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_loom",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_lectern": {
+        "parent": "minecraft:block/lectern",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_lectern",
+                    "y": 90
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_lectern"
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_lectern",
+                    "y": 180
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_lectern",
+                    "y": 270
+                }
+            }
+        }
+    },
+    "ruined_brewing_stand": {
+        "parent": "minecraft:block/brewing_stand",
+        "blockstate": {
+            "multipart": [
+                {
+                    "apply": {
+                        "model": "kubejs:block/ruined_brewing_stand"
+                    }
+                },
+                {
+                    "apply": {
+                        "model": "minecraft:block/brewing_stand_empty0"
+                    }
+                },
+                {
+                    "apply": {
+                        "model": "minecraft:block/brewing_stand_empty1"
+                    }
+                },
+                {
+                    "apply": {
+                        "model": "minecraft:block/brewing_stand_empty2"
+                    }
+                }
+            ]
+        }
+    },
+    "ruined_composter": {
+        "parent": "minecraft:block/composter",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_composter"
+                }
+            }
+        }
+    },
+    "ruined_cauldron": {
+        "parent": "minecraft:block/cauldron",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_cauldron"
+                }
+            }
+        }
+    },
+    "ruined_crafting_table": {
+        "parent": "minecraft:block/crafting_table",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_crafting_table"
+                }
+            }
+        }
+    },
+    "ruined_anvil": {
+        "parent": "minecraft:block/damaged_anvil",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_anvil",
+                    "y": 270
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_anvil",
+                    "y": 180
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_anvil"
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_anvil",
+                    "y": 90
+                }
+            }
+        }
+    },
+    "ruined_campfire": {
+        "parent": "minecraft:block/campfire_off",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_campfire",
+                    "y": 270
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_campfire",
+                    "y": 180
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_campfire"
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_campfire",
+                    "y": 90
+                }
+            }
+        }
+    },
+    "ruined_soul_campfire": {
+        "parent": "minecraft:block/campfire_off",
+        "blockstate": {
+            "variants": {
+                "facing=east": {
+                    "model": "kubejs:block/ruined_soul_campfire",
+                    "y": 270
+                },
+                "facing=north": {
+                    "model": "kubejs:block/ruined_soul_campfire",
+                    "y": 180
+                },
+                "facing=south": {
+                    "model": "kubejs:block/ruined_soul_campfire"
+                },
+                "facing=west": {
+                    "model": "kubejs:block/ruined_soul_campfire",
+                    "y": 90
+                }
+            }
+        }
+    },
+    "ruined_enchanting_table": {
+        "parent": "minecraft:block/enchanting_table",
+        "blockstate": {
+            "variants": {
+                "": {
+                    "model": "kubejs:block/ruined_enchanting_table"
+                }
+            }
+        }
     }
 }
-
-function crackOverlayModel(boxes) {
-    return {
-        parent: 'minecraft:block/block',
-        ambientocclusion: false,
-        textures: {
-            crack: RUINED_CRACK_TEXTURE,
-            particle: RUINED_CRACK_TEXTURE
-        },
-        elements: boxes.map(box => ({
-            from: [box[0] - 0.02, box[1] - 0.02, box[2] - 0.02],
-            to: [box[3] + 0.02, box[4] + 0.02, box[5] + 0.02],
-            shade: false,
-            faces: ruinedCrackFaces()
-        }))
-    }
-}
-
-function layeredBlockstate(id) {
-    return {
-        multipart: [
-            { apply: { model: `kubejs:block/${id}` } },
-            { apply: { model: `kubejs:block/${id}_cracks` } }
-        ]
-    }
-}
-
-function horizontalLayeredBlockstate(id) {
-    const rotations = { north: 0, east: 90, south: 180, west: 270 }
-    const multipart = []
-
-    Object.keys(rotations).forEach(facing => {
-        const y = rotations[facing]
-        const base = { model: `kubejs:block/${id}` }
-        const crack = { model: `kubejs:block/${id}_cracks` }
-        if (y !== 0) {
-            base.y = y
-            crack.y = y
-            base.uvlock = true
-            crack.uvlock = true
-        }
-        multipart.push({ when: { facing: facing }, apply: base })
-        multipart.push({ when: { facing: facing }, apply: crack })
-    })
-
-    return { multipart: multipart }
-}
-
-function grindstoneLayeredBlockstate(id) {
-    const states = [
-        ['floor',   'north',   0,   0],
-        ['floor',   'east',    0,  90],
-        ['floor',   'south',   0, 180],
-        ['floor',   'west',    0, 270],
-        ['wall',    'north',  90,   0],
-        ['wall',    'east',   90,  90],
-        ['wall',    'south',  90, 180],
-        ['wall',    'west',   90, 270],
-        ['ceiling', 'north', 180, 180],
-        ['ceiling', 'east',  180, 270],
-        ['ceiling', 'south', 180,   0],
-        ['ceiling', 'west',  180,  90]
-    ]
-    const multipart = []
-
-    states.forEach(([face, facing, x, y]) => {
-        const base = { model: `kubejs:block/${id}` }
-        const crack = { model: `kubejs:block/${id}_cracks` }
-        if (x !== 0) {
-            base.x = x
-            crack.x = x
-        }
-        if (y !== 0) {
-            base.y = y
-            crack.y = y
-        }
-        multipart.push({ when: { face: face, facing: facing }, apply: base })
-        multipart.push({ when: { face: face, facing: facing }, apply: crack })
-    })
-
-    return { multipart: multipart }
-}
-
-// ruined_furnace/ruined_smoker/ruined_blast_furnace are NOT generated here.
-// Their blockstate/model live as hand-authored files at
-// kubejs/assets/infinite_domain/{blockstates,models}/ruined_*.json and simply
-// parent to the vanilla furnace/smoker/blast_furnace block model, so any
-// resource pack that reskins those vanilla blocks reskins these automatically.
-
-const RUINED_WORKSTATION_ASSETS = [
-    { id: 'ruined_stonecutter', horizontal: true, boxes: [[0,0,0,16,9,16],[1,9,7.9,15,16,8.1]] },
-    { id: 'ruined_smithing_table', boxes: [[0,0,0,16,16,16]] },
-    { id: 'ruined_grindstone', horizontal: true, attachFace: true, boxes: [[12,0,6,14,7,10],[2,0,6,4,7,10],[12,7,5,14,13,11],[2,7,5,4,13,11],[4,4,2,12,16,14]] },
-    { id: 'ruined_cartography_table', boxes: [[0,0,0,16,16,16]] },
-    { id: 'ruined_fletching_table', boxes: [[0,0,0,16,16,16]] },
-    { id: 'ruined_loom', horizontal: true, boxes: [[0,0,0,16,16,16]] },
-    { id: 'ruined_lectern', horizontal: true, boxes: [[0,0,0,16,2,16],[4,2,4,12,15,12],[0,12,3,16,16,16]] },
-    { id: 'ruined_brewing_stand', boxes: [[7,0,7,9,14,9],[1,0,1,15,2,15]] },
-    { id: 'ruined_composter', boxes: [[0,0,0,16,2,16],[0,0,0,2,16,16],[14,0,0,16,16,16],[2,0,0,14,16,2],[2,0,14,14,16,16]] },
-    { id: 'ruined_cauldron', boxes: [[2,0,2,14,4,14],[0,3,0,2,16,16],[14,3,0,16,16,16],[2,3,0,14,16,2],[2,3,14,14,16,16]] },
-    { id: 'ruined_crafting_table', boxes: [[0,0,0,16,16,16]] },
-    { id: 'ruined_anvil', horizontal: true, boxes: [[2,0,3,14,4,13],[4,4,5,12,10,11],[1,10,3,15,16,13]] },
-    { id: 'ruined_campfire', horizontal: true, boxes: [[0,0,0,16,7,16]] },
-    { id: 'ruined_soul_campfire', horizontal: true, boxes: [[0,0,0,16,7,16]] },
-    { id: 'ruined_enchanting_table', boxes: [[0,0,0,16,12,16]] },
-]
 
 ClientEvents.generateAssets('last', event => {
-    RUINED_WORKSTATION_ASSETS.forEach(def => {
-        let blockstate
-        if (def.attachFace) {
-            blockstate = grindstoneLayeredBlockstate(def.id)
-        } else if (def.horizontal) {
-            blockstate = horizontalLayeredBlockstate(def.id)
-        } else {
-            blockstate = layeredBlockstate(def.id)
-        }
-
-        event.json(`kubejs:blockstates/${def.id}.json`, blockstate)
-        event.json(`kubejs:models/block/${def.id}_cracks.json`, crackOverlayModel(def.boxes))
+    Object.keys(RUINED_VISUAL_CONTRACT).forEach(id => {
+        const def = RUINED_VISUAL_CONTRACT[id]
+        event.json(`kubejs:blockstates/${id}.json`, def.blockstate)
+        event.json(`kubejs:models/block/${id}.json`, { parent: def.parent })
+        event.json(`kubejs:models/item/${id}.json`, { parent: `kubejs:block/${id}` })
     })
 })

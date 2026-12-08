@@ -26,7 +26,7 @@ const RUINED_BLOCK_DEFS = [
     { id: 'ruined_crafting_table', name: 'Ruined Crafting Table', sourceModel: 'minecraft:block/crafting_table', stone: false },
     { id: 'ruined_anvil', name: 'Ruined Anvil', sourceModel: 'minecraft:block/damaged_anvil', stone: true, horizontal: true, fullBlock: false },
     { id: 'ruined_campfire', name: 'Ruined Campfire', sourceModel: 'minecraft:block/campfire_off', stone: false, horizontal: true, fullBlock: false },
-    { id: 'ruined_soul_campfire', name: 'Ruined Soul Campfire', sourceModel: 'minecraft:block/soul_campfire_off', stone: false, horizontal: true, fullBlock: false },
+    { id: 'ruined_soul_campfire', name: 'Ruined Soul Campfire', sourceModel: 'minecraft:block/campfire_off', stone: false, horizontal: true, fullBlock: false },
     { id: 'ruined_enchanting_table', name: 'Ruined Enchanting Table', sourceModel: 'minecraft:block/enchanting_table', stone: true, fullBlock: false },
 ]
 
