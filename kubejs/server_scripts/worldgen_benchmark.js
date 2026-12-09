@@ -218,9 +218,16 @@ function worldgenBenchmarkLostCities(level, config, tile, bounds) {
                     multi: multi == null ? null : {
                         id: String(multi.buildingType()),
                         offsetX: Number(multi.offsetX()),
-                        offsetZ: Number(multi.offsetZ())
+                        offsetZ: Number(multi.offsetZ()),
+                        width: Number(multi.w()),
+                        depth: Number(multi.h())
                     },
                     road: road == null ? null : String(road),
+                    rail: String(buildingInfo.getRailType()),
+                    railLevel: Number(buildingInfo.getRailLevel()),
+                    highwayLevel: Number(buildingInfo.getMaxHighwayLevel()),
+                    floors: Number(buildingInfo.getNumFloors()),
+                    cellars: Number(buildingInfo.getNumCellars()),
                     ground: cityGround,
                     centerBlocks: [0, 1, 2].map(offset => String(level.getBlockState(
                         new blockPos(x * 16 + 8, cityGround + offset, z * 16 + 8))))
@@ -229,7 +236,10 @@ function worldgenBenchmarkLostCities(level, config, tile, bounds) {
         }
         worldgenBenchmarkLog({
             event: 'lostcities_layout',
+            occupancySchema: 1,
             runId: String(config.runId),
+            seed: String(config.seed),
+            dimension: String(tile.dimension),
             tile: String(tile.name),
             chunks: cityChunks
         })
