@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from build_structure_qa_world import NbtList, Reader, Tag
+from lostcities_floor_contract import fixed_normal_floors
 from generate_wasteland_sites import (
     RUINED_FUNCTIONAL_BLOCK_PROPERTIES,
     STRUCTURE_BLOCK_REPLACEMENTS,
@@ -195,6 +196,10 @@ def convert(entry: dict[str, Any]) -> dict[str, Any]:
     dimx, dimz = math.ceil(sx / 16), math.ceil(sz / 16)
     floors = math.ceil(sy / FLOOR_HEIGHT)
     repeatable = repeatable_contract(entry, floors)
+    scattered = entry["conversion_target"] == "scattered"
+    if repeatable and scattered:
+        raise ValueError(f"{slug}: scattered placement does not support repeatable city floor roles")
+    fixed_count = fixed_normal_floors(floors, scattered) if not repeatable else None
     if repeatable:
         repeat_band = repeatable["repeat_source_band"]
         top_band = floors - repeatable["top_bands"]
@@ -266,19 +271,17 @@ def convert(entry: dict[str, Any]) -> dict[str, Any]:
                 else:
                     refs.append({"floor": floor, "part": part_id})
                 part_count += 1
-            if not repeatable:
-                # Lost Cities also requests a top part above the normal floors.
-                # Restrict the repeat slice to floors beyond the authored bands.
-                refs.append({"range": f"{floors},2147483647", "part": refs[-1]["part"]})
             building = {
                 "filler": "#",
                 "rubble": "}",
                 "mincellars": repeatable["cellar_bands"] if repeatable else 0,
                 "maxcellars": repeatable["cellar_bands"] if repeatable else 0,
-                "minfloors": repeatable["minfloors"] if repeatable else floors,
-                "maxfloors": repeatable["maxfloors"] if repeatable else floors,
+                "minfloors": repeatable["minfloors"] if repeatable else fixed_count,
+                "maxfloors": repeatable["maxfloors"] if repeatable else fixed_count,
                 "parts": refs,
             }
+            if not scattered and not repeatable:
+                building["overrideFloors"] = True
             write_json(ASSETS / "buildings" / f"{building_path}.json", building)
         building_grid.append(building_column)
 

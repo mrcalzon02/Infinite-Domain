@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lostcities_floor_contract import fixed_normal_floors
+
 from convert_nbt_to_lostcities import (
     ASSETS,
     CATALOG,
@@ -115,10 +117,20 @@ def validate_structure(entry: dict[str, Any], conversion: dict[str, Any]) -> lis
                     issues.append(f"{building_id}: invalid repeat-slice fallback reference")
                 if sorted(ref["floor"] for ref in floored_refs) != expected_floors:
                     issues.append(f"{building_id}: floor references are incomplete")
-                elif entry.get("production_status") == "approved":
+                elif fallback_refs:
+                    # Legacy generated assets retain the old overflow roof.
+                    # Accept only its exact shape for geometry round-trip checks;
+                    # native placement diagnostics separately flag duplication.
                     top_part = next(ref["part"] for ref in floored_refs if ref["floor"] == expected_floors[-1])
                     if fallback_refs != [{"range": f"{len(expected_floors)},2147483647", "part": top_part}]:
-                        issues.append(f"{building_id}: the top fallback overlaps authored floors or is missing")
+                        issues.append(f"{building_id}: malformed legacy top fallback")
+                else:
+                    scattered = bool(conversion.get("scattered"))
+                    count = fixed_normal_floors(len(expected_floors), scattered)
+                    if building.get("minfloors") != count or building.get("maxfloors") != count:
+                        issues.append(f"{building_id}: native fixed floor bounds mismatch")
+                    if not scattered and building.get("overrideFloors") is not True:
+                        issues.append(f"{building_id}: native city floor override missing")
                 authored_refs = [(ref["floor"], ref) for ref in floored_refs]
 
             for floor, ref in authored_refs:
