@@ -31,10 +31,57 @@ function selfTest(){
  return 9;
 }
 
+function validateGrid(slug,m,c){
+ const expectedMulti="infinite_domain:converted/"+slug;
+ if(c.multibuilding!==expectedMulti)throw Error("Unexpected multibuilding reference: "+slug);
+ if(!Array.isArray(c.chunk_footprint)||c.chunk_footprint.length!==2||!Number.isInteger(m.dimx)||!Number.isInteger(m.dimz)||m.dimx<1||m.dimz<1||m.dimx!==c.chunk_footprint[0]||m.dimz!==c.chunk_footprint[1]||!Array.isArray(m.buildings)||m.buildings.length!==m.dimx)throw Error("Invalid multibuilding dimensions: "+slug);
+ const cells=[];
+ for(let x=0;x<m.dimx;x++){
+  if(!Array.isArray(m.buildings[x])||m.buildings[x].length!==m.dimz)throw Error("Invalid grid column: "+slug+" "+x);
+  for(let z=0;z<m.dimz;z++){
+   const expected=expectedMulti+"_c"+String(x).padStart(2,"0")+"_"+String(z).padStart(2,"0");
+   if(m.buildings[x][z]!==expected)throw Error("Unexpected cell at "+x+","+z+": "+m.buildings[x][z]+" expected "+expected);
+   cells.push(expected);
+  }
+ }
+ return cells;
+}
+
+function validatePartReferences(id,building,bands,partExists){
+ for(let f=0;f<bands;f++){
+  const expected=id+"_f"+String(f).padStart(2,"0");
+  if(building.parts[f]?.part!==expected)throw Error("Wrong authored part at "+id+" floor "+f);
+  if(!partExists(expected))throw Error("Missing authored part: "+expected);
+ }
+}
+
+function validateAttachment(slug,c,scatter){
+ if(!c.scattered)return;
+ if(c.scattered!=="infinite_domain:converted/"+slug||!scatter||scatter.multibuilding!==c.multibuilding)throw Error("Invalid scattered attachment: "+slug);
+}
+
+function placementSelfTest(){
+ const check=(v,m)=>{if(!v)throw Error(m);};
+ const slug="fixture",id="infinite_domain:converted/"+slug;
+ const c={chunk_footprint:[2,1],multibuilding:id,scattered:id};
+ const m={dimx:2,dimz:1,buildings:[[id+"_c00_00"],[id+"_c01_00"]]};
+ const cells=validateGrid(slug,m,c);
+ check(cells.length===2,"valid grid");
+ validateAttachment(slug,c,{multibuilding:id});
+ const b={parts:[{part:cells[0]+"_f00"},{part:cells[0]+"_f01"}]};
+ validatePartReferences(cells[0],b,2,()=>true);
+ let rejected=0;
+ for(const f of [()=>validateGrid(slug,{...m,buildings:[m.buildings[1],m.buildings[0]]},c),()=>validateGrid(slug,m,{...c,multibuilding:id+"_wrong"}),()=>validateAttachment(slug,c,{multibuilding:id+"_wrong"}),()=>validatePartReferences(cells[0],b,2,p=>!p.endsWith("01")),()=>validatePartReferences(cells[1],b,2,()=>true)]){
+  try{f()}catch(e){rejected++;}
+ }
+ check(rejected===5,"invalid attachment, coordinates and part references rejected");
+ return {validCases:3,rejectedCases:5};
+}
+
 if(require.main===module){
  const fs=require("node:fs"),path=require("node:path");
  const args=process.argv.slice(2);
- if(args.includes("--self-test")){console.log(JSON.stringify({assertions:selfTest(),passed:true}));}
+ if(args.includes("--self-test")){console.log(JSON.stringify({assertions:selfTest(),placement:placementSelfTest(),passed:true}));}
  else{
   const apply=args.includes("--apply");
   const slugs=args.filter(a=>a!=="--apply");
@@ -46,12 +93,16 @@ if(require.main===module){
    const c=report.structures.find(x=>x.structure_id==="infinite_domain:"+slug);
    if(!c||c.repeatable_storey)throw Error("Missing or repeatable structure: "+slug);
    const m=read(base+"multibuildings/converted/"+slug+".json");
-   if(m.dimx!==c.chunk_footprint[0]||m.dimz!==c.chunk_footprint[1]||m.buildings.length!==m.dimx||m.buildings.some(col=>col.length!==m.dimz)||new Set(m.buildings.flat()).size!==m.dimx*m.dimz)throw Error("Invalid multibuilding grid: "+slug);
+   const cells=validateGrid(slug,m,c);
+   if(c.scattered){
+    if(c.scattered!=="infinite_domain:converted/"+slug)throw Error("Invalid scattered ID: "+slug);
+    validateAttachment(slug,c,read(base+"scattered/converted/"+slug+".json"));
+   }
    let changed=0;
-   for(const id of m.buildings.flat()){
-    if(!id.startsWith("infinite_domain:converted/"+slug+"_c")||!/^infinite_domain:converted\/[a-z0-9_]+_c\d+_\d+$/.test(id))throw Error("Unexpected cell ID: "+id);
+   for(const id of cells){
     const p=base+"buildings/"+id.split(":")[1]+".json";
     const r=migrateFixedBuilding(read(p),c.floor_bands,!!c.scattered);
+    validatePartReferences(id,r.building,c.floor_bands,part=>fs.existsSync(path.join(root,base+"parts/"+part.split(":")[1]+".json")));
     if(r.changed){plan.push({p,building:r.building});changed++;}
    }
    summary.push({slug,kind:c.scattered?"scattered":"city",cells:m.dimx*m.dimz,changed});
@@ -61,4 +112,4 @@ if(require.main===module){
   console.log(JSON.stringify({mode:apply?"apply":"dry-run",changes:plan.length,structures:summary},null,2));
  }
 }
-module.exports={migrateFixedBuilding,selfTest};
+module.exports={migrateFixedBuilding,selfTest,validateGrid,validatePartReferences,validateAttachment,placementSelfTest};
