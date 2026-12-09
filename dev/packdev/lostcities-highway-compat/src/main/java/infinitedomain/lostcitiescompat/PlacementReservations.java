@@ -60,5 +60,14 @@ public final class PlacementReservations {
         }
         return plan;
     }
+    /** Atomic discovery diagnostics plus publication; no independent component commits. */
+    public synchronized PlacementGroups.Report reserveDiscovered(boolean membershipComplete,
+            List<PlacementBatch.Request> requests) {
+        List<PlacementBatch.Request> input = List.copyOf(requests);
+        PlacementGroups.Discovery discovery = PlacementGroups.discover(world, dimension, membershipComplete, input);
+        PlacementBatch.Plan plan = discovery.ready() ? reserveBatch(true, input)
+            : new PlacementBatch.Plan(false, discovery.reason(), List.of());
+        return new PlacementGroups.Report(discovery, plan);
+    }
     public synchronized int size() { return accepted.size(); }
 }
