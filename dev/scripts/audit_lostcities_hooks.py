@@ -23,15 +23,18 @@ TARGETS = {
 
 def audit(jar, javap='javap'):
     jar = Path(jar).resolve(strict=True)
+    with jar.open('rb') as source:
+        digest = hashlib.file_digest(source, 'sha256').hexdigest()
     with zipfile.ZipFile(jar) as archive:
-        entries = set(archive.namelist())
+        names = archive.namelist()
+        entries = set(names)
+        if len(names) != len(entries):
+            raise ValueError('JAR contains duplicate ZIP entries')
         # Allow different packages for investigative targets; refuse ambiguity.
         classes = sorted(x[:-6].replace('/', '.') for x in entries
                          if x.startswith('mcjty/lostcities/') and x.endswith('.class'))
     if not classes:
         raise ValueError('Not a Lost Cities JAR: no mcjty/lostcities classes')
-    with jar.open('rb') as source:
-        digest = hashlib.file_digest(source, 'sha256').hexdigest()
     results = []
     for expected, methods in TARGETS.items():
         matches = [c for c in classes if c.rsplit('.', 1)[-1] == expected.rsplit('.', 1)[-1]]
@@ -66,6 +69,9 @@ def audit(jar, javap='javap'):
                     re.search(r'\b' + re.escape(m) + r'\(', s['declaration']) for s in signatures)]
                 row['status'] = ('needs_review' if row['missingMethods'] or cls != expected else 'inspected')
         results.append(row)
+    with jar.open('rb') as source:
+        if hashlib.file_digest(source, 'sha256').hexdigest() != digest:
+            raise ValueError('JAR changed during inspection; retry with a stable copy')
     return {'schema': 1, 'jar': str(jar), 'sha256': digest, 'targets': results,
             'inspectionComplete': all(r['status'] == 'inspected' for r in results),
             'placementAuthorized': False,
