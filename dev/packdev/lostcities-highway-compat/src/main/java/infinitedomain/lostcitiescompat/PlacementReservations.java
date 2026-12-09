@@ -40,5 +40,25 @@ public final class PlacementReservations {
         if (result.decision() == Decision.ALLOW) accepted.put(id, candidate);
         return result;
     }
+    /** Plan and publish a complete candidate group under the same reservation lock.
+     * Determinism is scoped to the supplied group; callers must not split competing
+     * candidates across independently scheduled batches or mix batch and single admission.
+     */
+    public synchronized PlacementBatch.Plan reserveBatch(boolean membershipComplete,
+            List<PlacementBatch.Request> requests) {
+        List<PlacementBatch.Request> input = List.copyOf(requests);
+        List<Claim> existing = new ArrayList<>();
+        accepted.forEach((id, candidate) -> existing.add(new Claim(id, candidate.writeEnvelope())));
+        PlacementBatch.Plan plan = PlacementBatch.plan(world, dimension, membershipComplete, existing, input);
+        if (plan.ready()) {
+            Map<String, Candidate> byId = new LinkedHashMap<>();
+            input.forEach(r -> byId.put(r.id(), r.candidate()));
+            for (PlacementBatch.Outcome outcome : plan.outcomes()) {
+                if (outcome.result().decision() == Decision.ALLOW)
+                    accepted.put(outcome.id(), byId.get(outcome.id()));
+            }
+        }
+        return plan;
+    }
     public synchronized int size() { return accepted.size(); }
 }
