@@ -1,0 +1,42 @@
+name: Lost Cities placement core
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dev/packdev/lostcities-highway-compat/src/**'
+      - '.github/workflows/lostcities-placement-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: dev/packdev/lostcities-highway-compat/src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile and run placement core regression suites
+        working-directory: dev/packdev/lostcities-highway-compat
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=src/main/java/infinitedomain/lostcitiescompat
+          tests=src/test/java/infinitedomain/lostcitiescompat
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          names=(PlacementAdmission PlacementBatch PlacementGroups PlacementReservations PlacementLifecycle NativeOccupancy NativeOccupancyCollector NativePlacementGate)
+          inputs=()
+          for name in "${names[@]}"; do
+            inputs+=("$src/$name.java" "$tests/${name}Test.java")
+          done
+          javac --release 21 -d "$out" "${inputs[@]}"
+          for name in "${names[@]}"; do
+            java -ea -cp "$out" "infinitedomain.lostcitiescompat.${name}Test" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          echo "Isolated placement core only; no Minecraft or Lost Cities runtime qualification." >> "$GITHUB_STEP_SUMMARY"
