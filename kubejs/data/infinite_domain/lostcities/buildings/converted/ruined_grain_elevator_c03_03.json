@@ -3,8 +3,8 @@
   "rubble": "}",
   "mincellars": 0,
   "maxcellars": 0,
-  "minfloors": 6,
-  "maxfloors": 6,
+  "minfloors": 5,
+  "maxfloors": 5,
   "parts": [
     {
       "floor": 0,
@@ -29,10 +29,7 @@
     {
       "floor": 5,
       "part": "infinite_domain:converted/ruined_grain_elevator_c03_03_f05"
-    },
-    {
-      "range": "6,2147483647",
-      "part": "infinite_domain:converted/ruined_grain_elevator_c03_03_f05"
     }
-  ]
+  ],
+  "overrideFloors": true
 }
