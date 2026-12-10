@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import os
+import signal
 from pathlib import Path
 import queue
 import re
@@ -19,6 +21,20 @@ BAD = re.compile(r'MixinApplyError|InvalidInjectionException|InjectionError|Mixi
 def digest(p):
     with p.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
+
+def trace_metrics(traces):
+    normal=0
+    nonempty=0
+    qualified=set()
+    for line in traces:
+        returned='returnedNormally=true' in line
+        observed=bool(re.search(r'\bobservations=[1-9]\d*',line))
+        normal+=returned
+        nonempty+=observed
+        origin=re.search(r'origin=Chunk\[x=(-?\d+), z=(-?\d+)\]',line)
+        if returned and observed and origin:
+            qualified.add(tuple(map(int,origin.groups())))
+    return normal,nonempty,len(qualified)
 
 def run(server, output, lostcities, evidence, timeout=240):
     server=server.resolve(strict=True)
@@ -46,7 +62,7 @@ def run(server, output, lostcities, evidence, timeout=240):
     lines=queue.Queue(maxsize=4096)
     proc=subprocess.Popen(['bash','run.sh','nogui'],cwd=server,stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
-                          encoding='utf-8',errors='replace',bufsize=1)
+                          encoding='utf-8',errors='replace',bufsize=1,start_new_session=True)
     def pump():
         with log.open('w',encoding='utf-8') as f:
             for line in proc.stdout:
@@ -73,9 +89,8 @@ def run(server, output, lostcities, evidence, timeout=240):
                 ready=True
                 send('forceload add 0 0 31 31')
                 requested=True
-            normal=sum('returnedNormally=true' in s for s in traces)
-            observed=sum(bool(re.search(r'\bobservations=[1-9]\d*',s)) for s in traces)
-            if ready and requested and normal>=4 and observed>=4 and not stop_sent:
+            normal,observed,qualified=trace_metrics(traces)
+            if ready and requested and qualified>=4 and not stop_sent:
                 send('save-all flush'); send('stop'); stop_sent=True
             if ready and errors and not stop_sent:
                 send('stop'); stop_sent=True
@@ -94,16 +109,16 @@ def run(server, output, lostcities, evidence, timeout=240):
             if TRACE in line: traces.append(line.strip())
     finally:
         if proc.poll() is None:
-            proc.terminate()
+            os.killpg(proc.pid,signal.SIGTERM)
             try: proc.wait(timeout=10)
-            except subprocess.TimeoutExpired: proc.kill(); proc.wait()
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid,signal.SIGKILL); proc.wait()
         else: proc.wait()
-    normal=sum('returnedNormally=true' in s for s in traces)
-    observed=sum(bool(re.search(r'\bobservations=[1-9]\d*',s)) for s in traces)
+    normal,observed,qualified=trace_metrics(traces)
     report={'serverReady':ready,'forceloadRequested':requested,'cleanStop':stop_sent and proc.returncode==0,
             'exitCode':proc.returncode,'traceCount':len(traces),'normalTraceCount':normal,
-            'nonemptyTraceCount':observed,'errors':errors[:20],
-            'runtimeSmokePassed':ready and stop_sent and proc.returncode==0 and normal>=4 and observed>=4 and not errors,
+            'nonemptyTraceCount':observed,'distinctSuccessfulObservedOrigins':qualified,'errors':errors[:20],
+            'runtimeSmokePassed':ready and stop_sent and proc.returncode==0 and qualified>=4 and not errors,
             'placementAuthorized':False,'independentBlockDeltaVerified':False,
             'artifactSha256':receipt['sha256'],'profile':'default','seed':73421}
     (evidence/'native-traces.log').write_text('\n'.join(traces)+'\n')
