@@ -22,6 +22,7 @@ public final class TraceSession {
     private static final int SAMPLE_LIMIT=24;
     private static final boolean SNAPSHOTS=Boolean.getBoolean("infinitedomain.lostcities.sectionSnapshots");
     private static final int DIRECT_LIMIT=256;
+    private static final boolean VOXELS=Boolean.getBoolean("infinitedomain.lostcities.voxelEvidence");
     private record Band(int x,int y,int z) {}
     private record DirectSample(String path,int x,int y,int z,boolean accepted,
                                 BlockState before,BlockState requested,BlockState after) {}
@@ -110,7 +111,9 @@ public final class TraceSession {
             LOG.log(System.Logger.Level.INFO,"ID_NATIVE_WRITE_TRACE {0}",summary);
             if(!summary.returnedNormally()) return;
             if(ticket.snapshot()!=null) {
-                LOG.log(System.Logger.Level.INFO,"ID_NATIVE_SECTION_DELTA "+ticket.snapshot().finish());
+                var evidence=ticket.snapshot().finish(VOXELS);
+                LOG.log(System.Logger.Level.INFO,"ID_NATIVE_SECTION_DELTA "+evidence.summary());
+                if(evidence.mask()!=null)LOG.log(System.Logger.Level.INFO,"ID_NATIVE_VOXEL_MASK "+evidence.mask());
                 DirectEvidence e=ticket.directEvidence();
                 LOG.log(System.Logger.Level.INFO,"ID_NATIVE_DIRECT_SUMMARY origin="+summary.origin().x()+","+summary.origin().z()
                     +" recorded="+e.samples.size()+" dropped="+e.dropped+" readFailures="+e.readFailures);

@@ -1,6 +1,13 @@
 package infinitedomain.lostcitiescompat.diagnosticbridge;
 
 import java.util.BitSet;
+import java.util.Base64;
+import java.util.Objects;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.zip.DeflaterOutputStream;
+import net.minecraft.world.level.block.Blocks;
 import infinitedomain.lostcitiescompat.SectionDelta;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -38,11 +45,33 @@ public final class OriginSectionSnapshot {
         }
         observed.set(SectionDelta.index(Math.floorMod(bx,16),by-minY,Math.floorMod(bz,16),before.length));
     }
-    public String finish() {
-        var r=SectionDelta.compare(before,read(chunk),observed);
-        return "origin="+x+","+z+" minBuildY="+minY+" cells="+r.cells()+" changed="+r.changed()
+    public record Evidence(String summary,String mask) {}
+    public Evidence finish(boolean captureMask) {
+        BlockState[] after=read(chunk);
+        var r=SectionDelta.compare(before,after,observed);
+        String summary= "origin="+x+","+z+" minBuildY="+minY+" cells="+r.cells()+" changed="+r.changed()
             +" covered="+r.observedChanged()+" unobserved="+r.unobservedChanged()
             +" observedNoNetChange="+r.observedNoNetChange()+" outside="+outside
             +" localBounds="+r.minX()+","+r.minY()+","+r.minZ()+","+r.maxX()+","+r.maxY()+","+r.maxZ();
+        if(!captureMask)return new Evidence(summary,null);
+        BitSet changed=new BitSet(before.length);
+        int removedMarkers=0,createdMarkers=0;
+        for(int i=0;i<before.length;i++){
+            if(!Objects.equals(before[i],after[i])){
+                changed.set(i);
+                boolean was=before[i].is(Blocks.MAGENTA_GLAZED_TERRACOTTA);
+                boolean now=after[i].is(Blocks.MAGENTA_GLAZED_TERRACOTTA);
+                if(was&&!now)removedMarkers++;
+                if(!was&&now)createdMarkers++;
+            }
+        }
+        if(changed.cardinality()!=r.changed())throw new IllegalStateException("delta mask count mismatch");
+        var bytes=new ByteArrayOutputStream();
+        try(var zip=new DeflaterOutputStream(bytes)){zip.write(changed.toByteArray());}
+        catch(IOException failure){throw new UncheckedIOException(failure);}
+        String mask="origin="+x+","+z+" minBuildY="+minY+" cells="+before.length
+            +" changed="+r.changed()+" removedMarkers="+removedMarkers+" createdMarkers="+createdMarkers
+            +" encoding=zlib-bitset-le data="+Base64.getEncoder().encodeToString(bytes.toByteArray());
+        return new Evidence(summary,mask);
     }
 }

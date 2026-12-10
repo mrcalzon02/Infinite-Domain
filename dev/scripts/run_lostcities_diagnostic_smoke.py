@@ -59,6 +59,8 @@ def run(server, output, lostcities, evidence, timeout=240, fixture=False):
     (server/'server.properties').write_text('level-name=trace-smoke-world\nlevel-seed=73421\nserver-ip=127.0.0.1\nserver-port=25579\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmax-tick-time=120000\nallow-nether=false\n')
     (server/'user_jvm_args.txt').write_text('-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n-Dinfinitedomain.lostcities.sectionSnapshots=true\n-Dinfinitedomain.lostcities.plannerEvidence=true\n-Dinfinitedomain.lostcities.externalShadow=true\n')
     if fixture:
+        with (server/'user_jvm_args.txt').open('a',encoding='utf-8') as f:
+            f.write('-Dinfinitedomain.lostcities.voxelEvidence=true\n')
         from create_lostcities_external_fixture import create
         create(server/'trace-smoke-world')
     log=evidence/'server-console.log'
