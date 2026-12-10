@@ -11,7 +11,8 @@
     "PlannerCellMixin",
     "NativePlannerGridMixin",
     "NativeLotEvidenceMixin",
-    "NativeConflictLifecycleMixin"
+    "NativeConflictLifecycleMixin",
+    "ExternalStructureShadowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

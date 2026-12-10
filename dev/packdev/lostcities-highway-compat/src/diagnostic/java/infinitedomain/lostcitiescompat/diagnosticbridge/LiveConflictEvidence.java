@@ -70,6 +70,13 @@ public final class LiveConflictEvidence {
                 +" chunk="+x+","+z+" columns="+p.state().columns()+" decision="+result.result().decision());
         }
     }
+    /** A footprint intersection test only, not a verified write envelope or admission.
+     * The synthetic candidate's envelope is the observed footprint itself.
+     * Partial provider can only report CONFLICT or UNKNOWN.
+     */
+    public static synchronized Result probeFootprint(ServerLevel level,Box footprint){
+        return probe(level,List.of(footprint),footprint,true);
+    }
     /** Read-only preview. No session creation from a query and never ALLOW. */
     public static synchronized Result probe(ServerLevel level,List<Box> pieces,Box envelope,boolean verified){
         Session s=SESSIONS.get(level);
