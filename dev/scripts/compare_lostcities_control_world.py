@@ -56,7 +56,9 @@ def compare(report, selected, loader):
                            'Disabling city generation can change feature ordering, random state and spawn location.',
                            'Block IDs only; sampled positions do not establish complete write envelopes.']}
 
-def launch(source, control, selected, log, timeout=240, fixture=False):
+def launch(source, control, selected, log, timeout=240, fixture=False, cities=False):
+    if cities and fixture:raise ValueError('city baseline must omit fixture')
+    if not selected or len(selected)>96:raise ValueError('control chunk budget exceeded')
     # Use the same installer and exact mod jars. Do not copy any world or server configuration.
     control.mkdir(exist_ok=False)
     (control/'libraries').symlink_to(source/'libraries',target_is_directory=True)
@@ -68,7 +70,8 @@ def launch(source, control, selected, log, timeout=240, fixture=False):
         raise ValueError('Control dependency mismatch')
     config=control/'config/lostcities'
     config.mkdir(parents=True)
-    (config/'common.toml').write_text('[profiles]\ndimensionsWithProfiles = []\n')
+    profile='[profiles]\ndimensionsWithProfiles = ["minecraft:overworld=default"]\n' if cities else '[profiles]\ndimensionsWithProfiles = []\n'
+    (config/'common.toml').write_text(profile)
     (control/'eula.txt').write_text('eula=true\n')
     properties=(source/'server.properties').read_text()
     # Retain the resolved treatment seed and generator settings.
@@ -77,6 +80,8 @@ def launch(source, control, selected, log, timeout=240, fixture=False):
         raise ValueError('Unexpected treatment seed')
     (control/'server.properties').write_text(properties.replace('level-name=trace-smoke-world','level-name=control-world').replace('server-port=25579','server-port=25580'))
     args='-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n'
+    if cities:
+        args+='-Dinfinitedomain.lostcities.sectionSnapshots=true\n-Dinfinitedomain.lostcities.voxelEvidence=true\n'
     if fixture:
         from create_lostcities_external_fixture import create
         generated=create(control/'control-world')
@@ -113,7 +118,7 @@ def launch(source, control, selected, log, timeout=240, fixture=False):
             if ready:
                 for x,z in selected:
                     if f'ID_CONTROL_LOADED_{x}_{z}' in line: loaded.add((x,z))
-                if not stopped and (len(loaded)==len(selected) or errors or unexpected):
+                if not stopped and ((len(loaded)==len(selected) and (not cities or unexpected)) or errors or (unexpected and not cities)):
                     send('save-all flush');send('stop');stopped=True
                 if not stopped and time.monotonic()>=next_check:
                     for x,z in selected:
@@ -138,9 +143,9 @@ def launch(source, control, selected, log, timeout=240, fixture=False):
     unexpected=sum(TRACE in l for l in all_lines)
     errors=[l.strip()[:1000] for l in all_lines if BAD.search(l)]
     return {'ready':ready,'exitCode':proc.returncode,'cleanStop':stopped and proc.returncode==0,
-            'requestedChunks':len(selected),'loadedChunks':len(loaded),'unexpectedNativeTraces':unexpected,
+            'requestedChunks':len(selected),'loadedChunks':len(loaded),'unexpectedNativeTraces':0 if cities else unexpected,'nativeTraces':unexpected,'citiesEnabled':cities,
             'errors':errors[:20],'controlValid':ready and stopped and proc.returncode==0 and
-                len(loaded)==len(selected) and not errors and not unexpected}
+                len(loaded)==len(selected) and not errors and (unexpected>0 if cities else not unexpected)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

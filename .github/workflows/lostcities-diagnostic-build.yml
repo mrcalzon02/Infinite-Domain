@@ -27,6 +27,7 @@ on:
       - 'kubejs/data/infinite_domain/worldgen/template_pool/wasteland/radio_mast.json'
       - 'dev/scripts/test_audit_lostcities_fixture_voxels.py'
       - 'dev/scripts/compare_lostcities_external_fixture_control.py'
+      - 'dev/scripts/audit_lostcities_city_preservation.py'
       - 'dev/scripts/test_compare_lostcities_external_fixture_control.py'
       - 'dev/scripts/test_audit_lostcities_external_fixture.py'
       - 'dev/scripts/test_audit_lostcities_external_shadow.py'
@@ -97,6 +98,7 @@ jobs:
           python dev/scripts/audit_lostcities_real_asset.py --self-test
           python dev/scripts/audit_lostcities_template_transforms.py --self-test
           python dev/scripts/audit_lostcities_saved_orientation.py --self-test
+          python dev/scripts/audit_lostcities_city_preservation.py --self-test
           python dev/scripts/stage_lostcities_real_asset.py --self-test
           python dev/scripts/audit_lostcities_real_asset.py --template kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt --out "$dir/geometry.json" | tee -a "$GITHUB_STEP_SUMMARY"
           python dev/scripts/stage_lostcities_real_asset.py --repo "$GITHUB_WORKSPACE" --world "$dir/world" | tee "$dir/staging.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -251,6 +253,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/compare_lostcities_external_fixture_control.py --treatment "$dir/fixture-server" --control "$dir/fixture-control" --evidence "$dir/fixture-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare fixture world against city-only baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/audit_lostcities_city_preservation.py --treatment "$dir/fixture-server" --baseline "$dir/city-only-control" --evidence "$dir/fixture-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
