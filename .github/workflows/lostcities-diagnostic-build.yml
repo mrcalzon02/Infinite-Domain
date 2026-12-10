@@ -18,6 +18,11 @@ on:
       - 'dev/scripts/test_create_lostcities_external_fixture.py'
       - 'dev/scripts/audit_lostcities_external_fixture.py'
       - 'dev/scripts/audit_lostcities_fixture_voxels.py'
+      - 'dev/scripts/audit_lostcities_real_asset.py'
+      - 'dev/scripts/stage_lostcities_real_asset.py'
+      - 'kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt'
+      - 'kubejs/data/infinite_domain/worldgen/structure/wasteland/radio_mast.json'
+      - 'kubejs/data/infinite_domain/worldgen/template_pool/wasteland/radio_mast.json'
       - 'dev/scripts/test_audit_lostcities_fixture_voxels.py'
       - 'dev/scripts/compare_lostcities_external_fixture_control.py'
       - 'dev/scripts/test_compare_lostcities_external_fixture_control.py'
@@ -52,6 +57,9 @@ jobs:
           sparse-checkout: |
             dev/packdev/lostcities-highway-compat/src
             dev/scripts
+            kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt
+            kubejs/data/infinite_domain/worldgen/structure/wasteland/radio_mast.json
+            kubejs/data/infinite_domain/worldgen/template_pool/wasteland/radio_mast.json
             mods/infinite-domain-lostcities-highway-compat-1.0.0.jar
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -78,6 +86,25 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_fixture.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_fixture_voxels.py -v
           python -m unittest discover -s dev/scripts -p test_compare_lostcities_external_fixture_control.py -v
+      - name: Audit and stage original asset without launching it
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-real-asset"
+          mkdir "$dir"
+          python dev/scripts/audit_lostcities_real_asset.py --self-test
+          python dev/scripts/stage_lostcities_real_asset.py --self-test
+          python dev/scripts/audit_lostcities_real_asset.py --template kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt --out "$dir/geometry.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          python dev/scripts/stage_lostcities_real_asset.py --repo "$GITHUB_WORKSPACE" --world "$dir/world" | tee "$dir/staging.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lostcities-real-asset-preflight
+          path: |
+            ${{ runner.temp }}/id-lc-real-asset/geometry.json
+            ${{ runner.temp }}/id-lc-real-asset/staging.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
