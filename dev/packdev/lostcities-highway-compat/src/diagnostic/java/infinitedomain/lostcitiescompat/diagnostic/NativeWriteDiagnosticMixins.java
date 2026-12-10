@@ -1,6 +1,5 @@
 package infinitedomain.lostcitiescompat.diagnostic;
 
-import java.util.concurrent.atomic.AtomicInteger;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -9,8 +8,6 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import infinitedomain.lostcitiescompat.NativeWriteTrace;
 import infinitedomain.lostcitiescompat.NativeWriteTrace.Kind;
 import infinitedomain.lostcitiescompat.NativeWriteTrace.Phase;
-import infinitedomain.lostcitiescompat.NativeOccupancy.Chunk;
-import infinitedomain.lostcitiescompat.PlacementAdmission.Context;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import mcjty.lostcities.varia.ChunkCoord;
 import net.minecraft.core.BlockPos;
@@ -23,44 +20,18 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Staged diagnostic source only. Not part of the production build or mixin configuration. */
-final class TraceSession {
-    private static final boolean ENABLED = Boolean.getBoolean("infinitedomain.lostcities.writeTrace");
-    private static final AtomicInteger REMAINING = new AtomicInteger(128);
-    private static final System.Logger LOG = System.getLogger("InfiniteDomain.NativeWriteTrace");
-
-    private TraceSession() {}
-
-    static NativeWriteTrace.Scope open(WorldGenRegion region, ChunkAccess chunk) {
-        if (!ENABLED || REMAINING.getAndUpdate(n -> n > 0 ? n-1 : 0) <= 0) return null;
-        // Diagnostic identity only, never an authoritative reservation context.
-        var level=region.getLevel();
-        var context=new Context("diagnostic-"+Integer.toUnsignedString(System.identityHashCode(level)),
-            level.dimension().location().toString(),"generation");
-        return NativeWriteTrace.open(context,new Chunk(chunk.getPos().x,chunk.getPos().z),16);
-    }
-
-    static void direct(boolean accepted, int x, int y, int z) {
-        NativeWriteTrace.record(accepted?Kind.DIRECT_ACCEPTED:Kind.DIRECT_REJECTED,x,y,z);
-    }
-
-    static void finish(NativeWriteTrace.Scope scope) {
-        scope.close();
-        LOG.log(System.Logger.Level.INFO,"ID_NATIVE_WRITE_TRACE {0}",scope.summary());
-    }
-}
-
+/** Staged diagnostic mixins; not included in the production build. */
 @Mixin(targets="mcjty.lostcities.worldgen.LostCityTerrainFeature",remap=false)
 abstract class GenerationWriteTraceMixin {
     @WrapMethod(method="generate")
     private void infiniteDomain$traceGeneration(WorldGenRegion region, ChunkAccess chunk, Operation<Void> original) {
-        NativeWriteTrace.Scope scope=TraceSession.open(region,chunk);
-        if(scope==null){original.call(region,chunk);return;}
+        TraceSession.Ticket ticket=TraceSession.open(region,chunk);
+        if(ticket==null){original.call(region,chunk);return;}
         try {
             original.call(region,chunk);
-            scope.returnedNormally();
+            ticket.scope().returnedNormally();
         } finally {
-            try { TraceSession.finish(scope); }
+            try { TraceSession.finish(ticket); }
             catch(RuntimeException diagnosticFailure) {
                 // Diagnostics must not replace an original native exception.
                 System.getLogger("InfiniteDomain.NativeWriteTrace").log(System.Logger.Level.WARNING,
