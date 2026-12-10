@@ -61,8 +61,7 @@ abstract class SectionWriteTraceMixin {
         if(NativeWriteTrace.active()) {
             BlockPos base=origin.get();
             if(base==null) NativeWriteTrace.warnUnknownPath();
-            else NativeWriteTrace.record(old==state?Kind.SECTION_UNCHANGED:Kind.SECTION_CHANGED,
-                base.getX()+x,base.getY()+y,base.getZ()+z);
+            else TraceSession.section(base.getX()+x,base.getY()+y,base.getZ()+z,old,state);
         }
         return old;
     }
