@@ -36,7 +36,7 @@ def trace_metrics(traces):
             qualified.add(tuple(map(int,origin.groups())))
     return normal,nonempty,len(qualified)
 
-def run(server, output, lostcities, evidence, timeout=240):
+def run(server, output, lostcities, evidence, timeout=240, fixture=False):
     server=server.resolve(strict=True)
     output=output.resolve(strict=True)
     evidence=evidence.resolve()
@@ -58,6 +58,9 @@ def run(server, output, lostcities, evidence, timeout=240):
     (server/'eula.txt').write_text('eula=true\n')
     (server/'server.properties').write_text('level-name=trace-smoke-world\nlevel-seed=73421\nserver-ip=127.0.0.1\nserver-port=25579\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmax-tick-time=120000\nallow-nether=false\n')
     (server/'user_jvm_args.txt').write_text('-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n-Dinfinitedomain.lostcities.sectionSnapshots=true\n-Dinfinitedomain.lostcities.plannerEvidence=true\n-Dinfinitedomain.lostcities.externalShadow=true\n')
+    if fixture:
+        from create_lostcities_external_fixture import create
+        create(server/'trace-smoke-world')
     log=evidence/'server-console.log'
     lines=queue.Queue(maxsize=4096)
     proc=subprocess.Popen(['bash','run.sh','nogui'],cwd=server,stdin=subprocess.PIPE,
@@ -120,7 +123,7 @@ def run(server, output, lostcities, evidence, timeout=240):
             'nonemptyTraceCount':observed,'distinctSuccessfulObservedOrigins':qualified,'errors':errors[:20],
             'runtimeSmokePassed':ready and stop_sent and proc.returncode==0 and qualified>=4 and not errors,
             'placementAuthorized':False,'independentBlockDeltaVerified':False,
-            'artifactSha256':receipt['sha256'],'profile':'default','seed':73421}
+            'artifactSha256':receipt['sha256'],'profile':'default','seed':73421,'externalFixture':fixture}
     (evidence/'native-traces.log').write_text('\n'.join(traces)+'\n')
     (evidence/'runtime-receipt.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))
@@ -130,5 +133,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('server','output','lostcities','evidence'):
         p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--fixture',action='store_true')
     a=p.parse_args()
-    raise SystemExit(0 if run(a.server,a.output,a.lostcities,a.evidence) else 2)
+    raise SystemExit(0 if run(a.server,a.output,a.lostcities,a.evidence,fixture=a.fixture) else 2)
