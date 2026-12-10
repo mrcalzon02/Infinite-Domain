@@ -25,6 +25,7 @@ class HookAuditTests(unittest.TestCase):
             package, simple = name.rsplit('.', 1)
             p = cls.root / (simple + '.java')
             body = ''.join(f'public static int {m}(int value) {{ return value; }}' for m in methods)
+            body += 'public static String objectResult(int value) { return String.valueOf(value); } public static String[] arrayResult() { return new String[0]; }'
             p.write_text(f'package {package}; public class {simple} {{ {body} }}', encoding='utf-8')
             sources.append(str(p))
         cls.classes = cls.root / 'classes'
@@ -46,6 +47,16 @@ class HookAuditTests(unittest.TestCase):
         self.assertEqual(r['sha256'], hashlib.sha256(self.jar.read_bytes()).hexdigest())
         multi = next(t for t in r['targets'] if t['class'].endswith('.MultiChunk'))
         self.assertIn('(I)I', [s['descriptor'] for s in multi['signatures']])
+
+    def test_object_and_array_return_descriptors(self):
+        r = hooks.audit(self.jar)
+        self.assertTrue(r['inspectionComplete'])
+        for target in r['targets']:
+            signatures = {s['declaration']: s['descriptor'] for s in target['signatures']}
+            self.assertEqual(signatures['public static java.lang.String objectResult(int);'],
+                             '(I)Ljava/lang/String;')
+            self.assertEqual(signatures['public static java.lang.String[] arrayResult();'],
+                             '()[Ljava/lang/String;')
 
     def test_exact_dependency_pin(self):
         sha1 = hashlib.sha1(self.jar.read_bytes()).hexdigest()
