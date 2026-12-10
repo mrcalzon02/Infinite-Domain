@@ -64,12 +64,14 @@ def audit(jar, javap='javap', expected_sha1=None):
                 declaration = None
                 for line in out.stdout.splitlines():
                     line = line.strip()
-                    if line.endswith(';') and '(' in line and ')' in line and not re.match(r'^\d+:', line):
-                        declaration = line
-                    elif line.startswith('descriptor:'):
+                    # Object-return descriptors also end in ';' and contain parentheses.
+                    # Consume descriptor lines before recognizing declarations.
+                    if line.startswith('descriptor:'):
                         if declaration:
                             signatures.append({'declaration': declaration, 'descriptor': line.split(':', 1)[1].strip()})
                         declaration = None
+                    elif line.endswith(';') and '(' in line and ')' in line and not re.match(r'^\d+:', line):
+                        declaration = line
                 row['signatures'] = signatures
                 row['missingMethods'] = [m for m in methods if not any(
                     re.search(r'\b' + re.escape(m) + r'\(', s['declaration']) for s in signatures)]
