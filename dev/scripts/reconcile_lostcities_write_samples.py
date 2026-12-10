@@ -71,7 +71,7 @@ def reconcile(lines, loader):
                            'No property-state or comprehensive write-envelope certification.'],
             'outcomes':outcomes}
 
-def world_loader(region):
+def world_loader(region, requested_chunks):
     cache={}
     errors={}
     def get(x,z):
@@ -85,7 +85,9 @@ def world_loader(region):
             else:
                 try:
                     for slot,chunk,error in region_chunks(p):
-                        cache[key][(rx*32+slot%32,rz*32+slot//32)]=(chunk,error)
+                        coord=(rx*32+slot%32,rz*32+slot//32)
+                        if coord in requested_chunks:
+                            cache[key][coord]=(chunk,error)
                 except (OSError,ValueError) as e:
                     errors[key]=str(e)
         if key in errors:
@@ -100,7 +102,10 @@ def main():
     p.add_argument('--out',type=Path,required=True)
     a=p.parse_args()
     with a.trace.open(encoding='utf-8') as lines:
-        report=reconcile(lines,world_loader(a.region))
+        found,_=samples(lines)
+    requested={(x//16,z//16) for x,y,z in found}
+    with a.trace.open(encoding='utf-8') as lines:
+        report=reconcile(lines,world_loader(a.region,requested))
     with a.out.open('x',encoding='utf-8') as f:
         json.dump(report,f,indent=2)
     print(json.dumps({k:v for k,v in report.items() if k!='outcomes'},indent=2))

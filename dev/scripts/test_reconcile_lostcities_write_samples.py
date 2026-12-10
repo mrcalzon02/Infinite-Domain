@@ -1,5 +1,8 @@
 import unittest
-from reconcile_lostcities_write_samples import reconcile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from reconcile_lostcities_write_samples import reconcile, world_loader
 
 def sample(x,y,z,before='minecraft:dirt',after='minecraft:stone'):
     return f'ID_NATIVE_WRITE_SAMPLE dim=minecraft:overworld origin={x//16},{z//16} pos={x},{y},{z} before={before} after={after}'
@@ -30,6 +33,26 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(r['counts'],{'ambiguous_repeated_position':1})
         self.assertEqual(r['malformedRecords'],1)
         self.assertFalse(r['hasCorroboratedSamples'])
+
+    def test_packed_palette_coordinates(self):
+        c=chunk(-1,-2)
+        data=[0]*256
+        # local x=15,z=15,y=15 maps to index 4095.
+        data[255]=1<<60
+        c['sections'][0]['block_states']={'palette':[{'Name':'minecraft:dirt'},{'Name':'minecraft:stone'}],'data':data}
+        r=reconcile([sample(-1,-1,-17)],lambda x,z:(c,None))
+        self.assertEqual(r['counts'],{'matches_observed_after':1})
+
+    def test_region_loader_keeps_requested_chunks_only(self):
+        with TemporaryDirectory() as temp:
+            region=Path(temp)
+            (region/'r.-1.-1.mca').touch()
+            with patch('reconcile_lostcities_write_samples.region_chunks',return_value=iter([
+                (1023,chunk(-1,-1),None),(1022,chunk(-2,-1),None)
+            ])):
+                get=world_loader(region,{(-1,-1)})
+                self.assertEqual(get(-1,-1)[0]['xPos'],-1)
+                self.assertEqual(get(-2,-1),(None,'chunk_missing'))
 
     def test_origin_mismatch_rejected(self):
         s=sample(0,-1,0).replace('origin=0,0','origin=1,0')
