@@ -11,6 +11,8 @@ on:
       - 'dev/scripts/audit_lostcities_direct_writes.py'
       - 'dev/scripts/audit_lostcities_planner_grid.py'
       - 'dev/scripts/audit_lostcities_native_lots.py'
+      - 'dev/scripts/build_lostcities_geometry_catalog.py'
+      - 'dev/scripts/test_build_lostcities_geometry_catalog.py'
       - 'dev/scripts/test_audit_lostcities_native_lots.py'
       - 'dev/scripts/test_audit_lostcities_planner_grid.py'
       - 'dev/scripts/test_audit_lostcities_direct_writes.py'
@@ -54,6 +56,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_direct_writes.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_planner_grid.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_native_lots.py -v
+          python -m unittest discover -s dev/scripts -p test_build_lostcities_geometry_catalog.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -120,6 +123,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/audit_lostcities_direct_writes.py --trace "$dir/runtime-evidence/server-console.log" --out "$dir/runtime-evidence/direct-write-evidence.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare planned heights and construct conflict-only geometry catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
+          python dev/scripts/build_lostcities_geometry_catalog.py --lots "$ev/native-lot-inventory.json" --delta "$ev/origin-section-deltas.json" --direct "$ev/direct-write-evidence.json" --grid "$ev/native-planner-grid.json" --out "$ev/native-geometry-catalog.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Reconcile native write samples with saved Anvil block IDs
         shell: bash
         run: |
