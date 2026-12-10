@@ -16,8 +16,9 @@ TARGETS = {
     'mcjty.lostcities.worldgen.lost.StructureAvoidance': ('check', 'resolveFootprint', 'getChunkWithStructureReferences'),
     'mcjty.lostcities.worldgen.lost.BuildingInfo': ('getCityLevelLocked', 'getCityLevelNormal', 'getBuildingInfo', 'getCityGroundLevel', 'getNumFloors', 'getNumCellars'),
     'mcjty.lostcities.worldgen.LostCityTerrainFeature': ('generate', 'doCityChunk', 'doNormalChunk', 'generateBuilding', 'generatePart', 'correctTerrainShape', 'generateDebris'),
-    'mcjty.lostcities.worldgen.ChunkDriver': ('actuallyGenerate', 'setBlockRange', 'block', 'add'),
-    'mcjty.lostcities.worldgen.ChunkFixer': ('fix',),
+    'mcjty.lostcities.worldgen.ChunkDriver': ('actuallyGenerate', 'setBlockRange', 'block', 'add', 'updateAdjacent'),
+    'mcjty.lostcities.worldgen.ChunkDriver$SectionCache': ('generate', 'putRange', 'put', 'get'),
+    'mcjty.lostcities.worldgen.ChunkFixer': ('fix', 'createVineStrip', 'executePostTodo'),
     'mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner': ('routePenalty',),
     'mcjty.lostcities.worldgen.lost.City': ('getCityStyleInt',),
 }
