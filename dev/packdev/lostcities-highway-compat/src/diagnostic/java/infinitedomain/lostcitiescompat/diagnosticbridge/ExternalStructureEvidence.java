@@ -6,6 +6,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import static infinitedomain.lostcitiescompat.PlacementAdmission.*;
 
@@ -39,6 +41,19 @@ public final class ExternalStructureEvidence {
                 bounds=bounds==null?b:union(bounds,b);
             }
             var origin=start.getChunkPos();
+            // Restrict the transform receipt to the two controlled single-template assets.
+            // The union box alone cannot recover rotation for a square template.
+            if(pieces.size()==1 && (key.toString().equals("id_fixture:marker_lot")
+                || key.toString().equals("infinite_domain:wasteland/radio_mast"))
+                && pieces.get(0) instanceof PoolElementStructurePiece pool
+                && pool.getElement().getClass()==SinglePoolElement.class){
+                var pos=pool.getPosition();
+                LOG.log(System.Logger.Level.INFO,"ID_EXTERNAL_TEMPLATE_TRANSFORM dim="+level.getLevel().dimension().location()
+                    +" asset="+key+" start="+origin.x+","+origin.z+" target="+chunk.x+","+chunk.z
+                    +" origin="+pos.getX()+","+pos.getY()+","+pos.getZ()+" rotation="+pool.getRotation().name()
+                    +" bounds="+bounds.minX()+","+bounds.minY()+","+bounds.minZ()+","
+                    +bounds.maxX()+","+bounds.maxY()+","+bounds.maxZ()+" envelopeVerified=false");
+            }
             Result r=LiveConflictEvidence.probeFootprint(level.getLevel(),bounds);
             LOG.log(System.Logger.Level.INFO,"ID_EXTERNAL_STRUCTURE_SHADOW dim="+level.getLevel().dimension().location()
                 +" asset="+key+" start="+origin.x+","+origin.z+" target="+chunk.x+","+chunk.z
