@@ -13,18 +13,24 @@ import zipfile
 # The output deliberately does not certify hook order or mixin injection compatibility.
 TARGETS = {
     'mcjty.lostcities.worldgen.lost.MultiChunk': ('canPlaceBuilding',),
-    'mcjty.lostcities.worldgen.lost.StructureAvoidance': (),
-    'mcjty.lostcities.worldgen.lost.BuildingInfo': ('getCityLevelLocked', 'getCityLevelNormal'),
-    'mcjty.lostcities.worldgen.LostCityTerrainFeature': ('generate', 'doCityChunk'),
+    'mcjty.lostcities.worldgen.lost.StructureAvoidance': ('check', 'resolveFootprint', 'getChunkWithStructureReferences'),
+    'mcjty.lostcities.worldgen.lost.BuildingInfo': ('getCityLevelLocked', 'getCityLevelNormal', 'getBuildingInfo', 'getCityGroundLevel', 'getNumFloors', 'getNumCellars'),
+    'mcjty.lostcities.worldgen.LostCityTerrainFeature': ('generate', 'doCityChunk', 'doNormalChunk', 'generateBuilding', 'generatePart', 'correctTerrainShape', 'generateDebris'),
+    'mcjty.lostcities.worldgen.ChunkDriver': ('actuallyGenerate', 'setBlockRange', 'block', 'add'),
+    'mcjty.lostcities.worldgen.ChunkFixer': ('fix',),
     'mcjty.lostcities.worldgen.highway.IntercityHighwayPlanner': ('routePenalty',),
     'mcjty.lostcities.worldgen.lost.City': ('getCityStyleInt',),
 }
 
 
-def audit(jar, javap='javap'):
+def audit(jar, javap='javap', expected_sha1=None):
     jar = Path(jar).resolve(strict=True)
     with jar.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
+    with jar.open('rb') as source:
+        sha1 = hashlib.file_digest(source, 'sha1').hexdigest()
+    if expected_sha1 is not None and sha1 != expected_sha1.lower():
+        raise ValueError(f'Lost Cities SHA1 mismatch: expected {expected_sha1}, observed {sha1}')
     with zipfile.ZipFile(jar) as archive:
         names = archive.namelist()
         entries = set(names)
@@ -72,11 +78,11 @@ def audit(jar, javap='javap'):
     with jar.open('rb') as source:
         if hashlib.file_digest(source, 'sha256').hexdigest() != digest:
             raise ValueError('JAR changed during inspection; retry with a stable copy')
-    return {'schema': 1, 'jar': str(jar), 'sha256': digest, 'targets': results,
+    return {'schema': 1, 'jar': str(jar), 'sha256': digest, 'sha1': sha1, 'expectedSha1': expected_sha1, 'targets': results,
             'inspectionComplete': all(r['status'] == 'inspected' for r in results),
             'placementAuthorized': False,
             'limitations': ['Class and method presence is not proof of generation order, descriptor compatibility, or complete write envelopes.',
-                            'StructureAvoidance methods require manual review; no production hook is authorized.']}
+                            'Method names are investigative targets; manual descriptor, call order and write-path review is required. No production hook is authorized.']}
 
 
 def main():
@@ -85,6 +91,7 @@ def main():
     group.add_argument('--jar', type=Path)
     group.add_argument('--mods', type=Path, help='Installed instance mods directory; exactly one Lost Cities JAR required')
     parser.add_argument('--javap', default='javap')
+    parser.add_argument('--expected-sha1', help='Require exact pinned dependency SHA1 before inspecting bytecode')
     args = parser.parse_args()
     try:
         jar = args.jar
@@ -96,7 +103,9 @@ def main():
             if len(choices) != 1:
                 raise ValueError(f'Expected exactly one Lost Cities JAR, found {len(choices)}; pass --jar explicitly')
             jar = choices[0]
-        report = audit(jar, args.javap)
+        if args.expected_sha1 and not re.fullmatch(r'[0-9a-fA-F]{40}', args.expected_sha1):
+            raise ValueError('expected SHA1 must contain exactly 40 hexadecimal characters')
+        report = audit(jar, args.javap, args.expected_sha1)
         print(json.dumps(report, indent=2))
         return 0 if report['inspectionComplete'] else 2
     except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
