@@ -22,9 +22,12 @@ public final class NativeConflictProviderTest {
         check(p.probe(t,candidate("w","d",0,64,0,true)).result().reason().equals("partial_catalog_saturated"));
         check(p.probe(t,candidate("w","d",-1,64,0,true)).result().decision()==Decision.CONFLICT);
         p.invalidate();check(p.state().columns()==0&&!p.state().saturated());check(!p.record(t,0,0,0,0,"stale"));
-        var next=p.token();check(next.revision()!=t.revision());check(p.record(next,0,0,0,0,"road"));
+        var next=p.token();check(next!=t);check(p.record(next,0,0,0,0,"road"));
         check(p.probe(t,candidate("w","d",0,64,0,true)).result().decision()==Decision.UNKNOWN);
         check(p.probe(next,candidate("w","d",0,64,0,true)).result().decision()==Decision.CONFLICT);
+        var foreign=new NativeConflictProvider("w","d",-64,319,4);
+        check(!foreign.record(next,0,0,0,0,"foreign"));
+        check(foreign.probe(next,candidate("w","d",0,64,0,true)).result().decision()==Decision.UNKNOWN);
         p.close();check(p.state().closed());check(!p.record(p.token(),0,0,0,0,"closed"));
         check(p.probe(p.token(),candidate("w","d",0,64,0,true)).result().decision()==Decision.UNKNOWN);
         System.out.println("NativeConflictProviderTest: "+checks+" assertions passed");

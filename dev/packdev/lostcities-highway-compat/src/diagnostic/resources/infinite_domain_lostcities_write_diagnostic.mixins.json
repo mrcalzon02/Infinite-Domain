@@ -10,7 +10,8 @@
     "PostFlushWriteTraceMixin",
     "PlannerCellMixin",
     "NativePlannerGridMixin",
-    "NativeLotEvidenceMixin"
+    "NativeLotEvidenceMixin",
+    "NativeConflictLifecycleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
