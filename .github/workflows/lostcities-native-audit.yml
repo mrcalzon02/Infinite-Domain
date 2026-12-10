@@ -5,6 +5,8 @@ on:
     paths:
       - 'dev/scripts/audit_lostcities_hooks.py'
       - 'dev/scripts/test_audit_lostcities_hooks.py'
+      - 'dev/scripts/audit_lostcities_call_sites.py'
+      - 'dev/scripts/test_audit_lostcities_call_sites.py'
       - '.github/workflows/lostcities-native-audit.yml'
   workflow_dispatch:
 permissions:
@@ -26,7 +28,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify audit regression suite
-        run: python -m unittest discover -s dev/scripts -p test_audit_lostcities_hooks.py -v
+        run: python -m unittest discover -s dev/scripts -p 'test_audit_lostcities_*.py' -v
       - name: Fetch exact CurseForge dependency and verify SHA1
         env:
           PIN: 20d2b334e5a7c0c41ead82cef16cc64f779f334d
@@ -68,11 +70,22 @@ jobs:
                   print("MISSING_METHODS", target["missingMethods"])
           PY
           exit "$status"
+      - name: Qualify pinned planning and write call sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/lostcities-audit"
+          status=0
+          python dev/scripts/audit_lostcities_call_sites.py "$dir/native-hook-audit.json" > "$dir/native-call-sites.json" || status=$?
+          cat "$dir/native-call-sites.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - name: Preserve exact bytecode evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lostcities-pinned-native-audit
-          path: ${{ runner.temp }}/lostcities-audit/native-hook-audit.json
+          path: |
+            ${{ runner.temp }}/lostcities-audit/native-hook-audit.json
+            ${{ runner.temp }}/lostcities-audit/native-call-sites.json
           if-no-files-found: warn
           retention-days: 7
