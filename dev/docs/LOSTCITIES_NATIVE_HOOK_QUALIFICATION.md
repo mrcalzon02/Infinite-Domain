@@ -37,3 +37,7 @@ python dev/scripts/audit_lostcities_hooks.py --jar /path/to/lostcities-1.21-8.4.
 ```
 
 The separate CI workflow retrieves only the pinned dependency, rejects a hash mismatch before disassembly and retains the JSON bytecode evidence. It does not modify the installed mod, generate a world, compile the production compatibility JAR or authorize a mixin. If retrieval fails, run the same command against the authenticated instance's pinned local JAR. No live placement behavior was changed by this checkpoint.
+
+## Exact dependency retrieval checkpoint
+
+Run 48460764542 downloaded the dependency and matched the required SHA1. Observed SHA256: `270e59f8197b3d96e590099c590e44fb6443e8aceeb886d2f7106f70241ab1bc`. Ten audit fixture tests passed; native inspection returned incomplete and retained an evidence artifact. Do not interpret that first report's missing object-return methods as confirmed absence: the audit parser consumed descriptors ending in semicolons as declarations. Fixed in `c0f3cdb80a19ad2b6dd5b214903f6ca29f1f2209`, with object/array regression coverage in `ae5f276a052d745aa527b9f1a396ac58e9327dfd`. Review the subsequent pinned audit before selecting a hook. No production JAR or mixin changes.
