@@ -88,3 +88,16 @@ python dev/scripts/build_lostcities_diagnostic.py --libraries /path/to/libraries
 ### Next runtime proof
 
 Use a separate copied instance and disposable world, preserving the original compatibility JAR outside that instance's mods directory. Verify the selected diagnostic JAR against its build receipt. Enable tracing with JVM argument `-Dinfinitedomain.lostcities.writeTrace=true`. First verify launch and absence of mixin application errors, then generate fresh city, normal, multibuilding, rail and adjacent-structure chunks. Capture `ID_NATIVE_WRITE_TRACE` records and independent before/after block evidence, checking for truncated records, unknown paths, duplicate or missing observations and cross-chunk writes. Do not use this diagnostic package as a production release. Compilation does not establish runtime mixin application or write-envelope completeness, and no game launch or headed run has occurred in this checkpoint.
+
+## Isolated runtime launch qualification
+
+Follow-up compilation [48466313945](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466313945) completed successfully, including five preflight tests. [Replacement artifact 16362703549](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466313945/artifacts/16362703549), JAR SHA256 `ed197be1cec3f9c8bb9cf991f7ff701d436ec3a142d5caf29ae15925090292df`, preserved the production JAR hash.
+
+Runtime harness `dev/scripts/run_lostcities_diagnostic_smoke.py`, introduced at `35c153db7534c0eab0fcee55c908bb1e0d9f8a70`, launches an isolated dedicated server with the exact dependency, diagnostic replacement, stock default Lost Cities profile and seed 73421. It refuses existing worlds, config and mods directories; binds loopback; enables write trace; requests a fresh 2x2 chunk area; logs startup, generation and shutdown; retains a runtime receipt, console log and trace records. The original production JAR is not installed in the disposable instance alongside its replacement.
+
+At `2758604ce9d8379e133e0eb2ba065500d01a3b47` the smoke gate additionally requires four distinct origin chunks with both a normal return and nonzero observations, and the Linux timeout handler terminates the process group. Four new fixture tests cover duplicate origins, failed/empty observations, missing coordinates and existing-world preservation.
+
+- Initial smoke execution: [48467527007](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48467527007).
+- Strengthened smoke execution: [48467635048](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48467635048).
+
+Consult actual run conclusion and artifacts; launch qualification remains pending until successful runtime evidence is read back. The stock profile is a controlled native baseline, not proof of Infinite Domain's full pack or third-party integration. Headed client proof, independent block delta comparisons and full write-path coverage are still required. No production JAR, live instance or existing world was changed.
