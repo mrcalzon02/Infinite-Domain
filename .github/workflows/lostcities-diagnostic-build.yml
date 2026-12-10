@@ -17,6 +17,8 @@ on:
       - 'dev/scripts/create_lostcities_external_fixture.py'
       - 'dev/scripts/test_create_lostcities_external_fixture.py'
       - 'dev/scripts/audit_lostcities_external_fixture.py'
+      - 'dev/scripts/compare_lostcities_external_fixture_control.py'
+      - 'dev/scripts/test_compare_lostcities_external_fixture_control.py'
       - 'dev/scripts/test_audit_lostcities_external_fixture.py'
       - 'dev/scripts/test_audit_lostcities_external_shadow.py'
       - 'dev/scripts/test_audit_lostcities_live_conflicts.py'
@@ -72,6 +74,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_shadow.py -v
           python -m unittest discover -s dev/scripts -p test_create_lostcities_external_fixture.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_fixture.py -v
+          python -m unittest discover -s dev/scripts -p test_compare_lostcities_external_fixture_control.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -189,6 +192,12 @@ jobs:
           cp "$dir/server/run.sh" "$dir/fixture-server/run.sh"
           python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/fixture-server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/fixture-evidence" --fixture | tee -a "$GITHUB_STEP_SUMMARY"
           python dev/scripts/audit_lostcities_external_fixture.py --trace "$dir/fixture-evidence/server-console.log" --region "$dir/fixture-server/trace-smoke-world/region" --out "$dir/fixture-evidence/fixture-audit.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare custom fixture against same-seed no-city control
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/compare_lostcities_external_fixture_control.py --treatment "$dir/fixture-server" --control "$dir/fixture-control" --evidence "$dir/fixture-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

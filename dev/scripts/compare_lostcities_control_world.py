@@ -56,7 +56,7 @@ def compare(report, selected, loader):
                            'Disabling city generation can change feature ordering, random state and spawn location.',
                            'Block IDs only; sampled positions do not establish complete write envelopes.']}
 
-def launch(source, control, selected, log, timeout=240):
+def launch(source, control, selected, log, timeout=240, fixture=False):
     # Use the same installer and exact mod jars. Do not copy any world or server configuration.
     control.mkdir(exist_ok=False)
     (control/'libraries').symlink_to(source/'libraries',target_is_directory=True)
@@ -76,7 +76,16 @@ def launch(source, control, selected, log, timeout=240):
     if 'level-seed=73421' not in properties.splitlines():
         raise ValueError('Unexpected treatment seed')
     (control/'server.properties').write_text(properties.replace('level-name=trace-smoke-world','level-name=control-world').replace('server-port=25579','server-port=25580'))
-    (control/'user_jvm_args.txt').write_text('-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n')
+    args='-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n'
+    if fixture:
+        from create_lostcities_external_fixture import create
+        generated=create(control/'control-world')
+        source_pack=source/'trace-smoke-world/datapacks/id-external-fixture'
+        original={p.relative_to(source_pack):digest(p) for p in source_pack.rglob('*') if p.is_file()}
+        recreated={p.relative_to(generated):digest(p) for p in generated.rglob('*') if p.is_file()}
+        if original!=recreated:raise ValueError('Fixture datapack differs from treatment')
+        args+='-Dinfinitedomain.lostcities.externalShadow=true\n'
+    (control/'user_jvm_args.txt').write_text(args)
     proc=subprocess.Popen(['bash','run.sh','nogui'],cwd=control,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',bufsize=1,start_new_session=True)
     lines=queue.Queue()
