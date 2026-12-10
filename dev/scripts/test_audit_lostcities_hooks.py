@@ -47,6 +47,26 @@ class HookAuditTests(unittest.TestCase):
         multi = next(t for t in r['targets'] if t['class'].endswith('.MultiChunk'))
         self.assertIn('(I)I', [s['descriptor'] for s in multi['signatures']])
 
+    def test_exact_dependency_pin(self):
+        sha1 = hashlib.sha1(self.jar.read_bytes()).hexdigest()
+        report = hooks.audit(self.jar, expected_sha1=sha1.upper())
+        self.assertTrue(report['inspectionComplete'])
+        self.assertEqual(report['sha1'], sha1)
+        self.assertEqual(report['expectedSha1'], sha1.upper())
+        self.assertFalse(report['placementAuthorized'])
+
+    def test_wrong_dependency_never_disassembles(self):
+        with patch.object(hooks.subprocess, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'SHA1 mismatch'):
+                hooks.audit(self.jar, expected_sha1='0' * 40)
+            run.assert_not_called()
+
+    def test_cli_rejects_malformed_pin(self):
+        p = subprocess.run([sys.executable, hooks.__file__, '--jar', str(self.jar),
+                            '--expected-sha1', 'bad'], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertFalse(json.loads(p.stdout)['placementAuthorized'])
+
     def test_missing_class(self):
         jar = self.root / 'missing.jar'
         self.pack(jar, omit='MultiChunk')
