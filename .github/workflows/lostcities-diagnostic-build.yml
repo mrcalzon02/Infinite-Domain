@@ -6,6 +6,9 @@ on:
       - 'dev/packdev/lostcities-highway-compat/src/diagnostic/**'
       - 'dev/scripts/build_lostcities_diagnostic.py'
       - 'dev/scripts/run_lostcities_diagnostic_smoke.py'
+      - 'dev/scripts/reconcile_lostcities_write_samples.py'
+      - 'dev/scripts/test_reconcile_lostcities_write_samples.py'
+      - 'dev/scripts/audit_saved_spawner_integrity.py'
       - 'dev/scripts/test_lostcities_diagnostic_smoke.py'
       - 'dev/scripts/test_lostcities_diagnostic_build.py'
       - '.github/workflows/lostcities-diagnostic-build.yml'
@@ -33,7 +36,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify isolated build preflight
-        run: python -m unittest discover -s dev/scripts -p 'test_lostcities_diagnostic_*.py' -v
+        run: |
+          python -m unittest discover -s dev/scripts -p 'test_lostcities_diagnostic_*.py' -v
+          python -m unittest discover -s dev/scripts -p test_reconcile_lostcities_write_samples.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -76,6 +81,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Reconcile native write samples with saved Anvil block IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/reconcile_lostcities_write_samples.py --trace "$dir/runtime-evidence/server-console.log" --region "$dir/server/trace-smoke-world/region" --out "$dir/runtime-evidence/saved-write-reconciliation.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
