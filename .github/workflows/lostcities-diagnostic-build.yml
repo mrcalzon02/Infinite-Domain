@@ -1,0 +1,67 @@
+name: Lost Cities diagnostic compatibility build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dev/packdev/lostcities-highway-compat/src/diagnostic/**'
+      - 'dev/scripts/build_lostcities_diagnostic.py'
+      - '.github/workflows/lostcities-diagnostic-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dev/packdev/lostcities-highway-compat/src
+            dev/scripts
+            mods/infinite-domain-lostcities-highway-compat-1.0.0.jar
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned NeoForge in disposable workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          mkdir -p "$dir/server"
+          url="https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.248/neoforge-21.1.248-installer.jar"
+          curl -fL --retry 2 --max-time 120 "$url" -o "$dir/installer.jar"
+          curl -fL --retry 2 --max-time 30 "$url.sha1" -o "$dir/installer.sha1"
+          printf '%s  %s\n' "$(awk '{print $1}' "$dir/installer.sha1")" "$dir/installer.jar" | sha1sum -c -
+          java -jar "$dir/installer.jar" --installServer "$dir/server"
+      - name: Retrieve exact Lost Cities dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          for host in edge.forgecdn.net mediafilez.forgecdn.net; do
+            if curl -fL --retry 2 --max-time 120 "https://$host/files/8602/197/lostcities-1.21-8.4.1.jar" -o "$dir/lostcities.jar" &&
+              printf '%s  %s\n' 270e59f8197b3d96e590099c590e44fb6443e8aceeb886d2f7106f70241ab1bc "$dir/lostcities.jar" | sha256sum -c -; then
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Compile replacement diagnostic compatibility JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/build_lostcities_diagnostic.py --libraries "$dir/server/libraries" --lostcities "$dir/lostcities.jar" --output "$dir/output" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: lostcities-diagnostic-replacement
+          path: ${{ runner.temp }}/id-lc-native/output/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "infinitedomain.lostcitiescompat.diagnostic",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "GenerationWriteTraceMixin",
+    "SectionWriteTraceMixin",
+    "AdjacentWriteTraceMixin",
+    "PostFlushWriteTraceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
