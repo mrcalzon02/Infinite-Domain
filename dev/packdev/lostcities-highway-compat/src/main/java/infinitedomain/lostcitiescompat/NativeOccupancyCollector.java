@@ -30,6 +30,7 @@ public final class NativeOccupancyCollector {
         long required=((long)x1-x0+1)*((long)z1-z0+1);
         int reads=0, references=0;
         Map<String,Claim> resolved=new HashMap<>();
+        Map<String,Integer> intersectingReferences=new HashMap<>();
         List<Observation> observations=new ArrayList<>();
         if(epoch<0 || required>MAX_CHUNKS) return defer(context,coverage,epoch<0?"invalid_epoch":"coverage_limit",required,0,0);
         if(source.revision()!=epoch) return defer(context,coverage,"source_revision_mismatch",required,0,0);
@@ -61,11 +62,24 @@ public final class NativeOccupancyCollector {
                     if(!o.envelopeVerified()) return defer(context,coverage,"owner_envelope_unverified",required,reads,resolved.size());
                     claim=o.claim(); resolved.put(id,claim);
                 }
-                if(tile.intersects(claim.envelope())) claims.add(claim);
+                if(tile.intersects(claim.envelope())) {
+                    claims.add(claim);
+                    intersectingReferences.merge(id,1,Integer::sum);
+                }
             }
             observations.add(new Observation(context,epoch,chunk,coverage.minY(),coverage.maxY(),true,claims));
         }
         if(source.revision()!=epoch) return defer(context,coverage,"source_changed_during_collection",required,reads,resolved.size());
+        // A complete index must name every known owner intersecting its chunk and requested height.
+        // Count unique intersecting references, so duplicates and irrelevant extra IDs cannot mask omissions.
+        for(Claim claim:resolved.values()) {
+            Box b=claim.envelope();
+            if(b.maxY()<coverage.minY() || b.minY()>coverage.maxY()) continue;
+            long nx=Math.max(0L,(long)Math.min(x1,Math.floorDiv(b.maxX(),16))-Math.max(x0,Math.floorDiv(b.minX(),16))+1);
+            long nz=Math.max(0L,(long)Math.min(z1,Math.floorDiv(b.maxZ(),16))-Math.max(z0,Math.floorDiv(b.minZ(),16))+1);
+            if(nx*nz!=intersectingReferences.getOrDefault(claim.owner(),0))
+                return defer(context,coverage,"owner_reference_incomplete",required,reads,resolved.size());
+        }
         return new CollectionResult(assemble(context,epoch,coverage,observations),reads,resolved.size());
     }
     private static CollectionResult defer(Context c,Box b,String reason,long required,int reads,int owners) {
