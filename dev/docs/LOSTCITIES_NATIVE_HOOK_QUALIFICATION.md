@@ -66,3 +66,25 @@ The early native admission boundary is the canPlaceBuilding call before placeBui
 - Staged diagnostic-only Java sources under `src/diagnostic/java` (through `3f0ff6e7f1fa7bd5dca0096e75997875d416e46c`). They are deliberately outside the production compiler's src/main/java directory and unregistered. Proposed trace cap: 128 logged scopes per process, 16 retained destination chunks per scope; property `infinitedomain.lostcities.writeTrace`. Nested unlogged scopes stay isolated.
 
 The wrappers preserve native return values and are intended to observe section writes after return, distinguishing equal previous state from changed state; direct neighboring writes report the native boolean, and post-todo callbacks flag an unknown path. Actual native compilation and mixin application have NOT been verified. Block entity, callback and other write paths remain incomplete; even a successful diagnostic summary cannot authorize placement. Before deployment, compile with the existing pinned Minecraft/NeoForge/MixinExtras classpath, stage a separate diagnostic JAR/config, verify exact injection counts, and run controlled fresh-chunk tests on the headed runner. Compare logged coordinates to independent block-state deltas. Do not replace production JAR or enable the staged mixins yet.
+
+## Diagnostic replacement compilation checkpoint
+
+- Starting revision: `dd6657e8b97ec268d25b8ea3bec23d7c292e7bde`.
+- Diagnostic bridge separated from mixin-owned package: `e37fea789c511cf32c71e516be528ada0cb54dc6`.
+- Isolated build and mixin configuration: `c7cbccad1d2f1733b8091fb3251f2113c14bb8a1`.
+- [Native compile run 48466201737](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466201737) succeeded against the actual Minecraft 1.21.1 server SRG JAR, NeoForge 21.1.248, nested MixinExtras 0.5.3 and exact Lost Cities 8.4.1 dependency. All 20 Java source files compiled; all four diagnostic mixin class files were checked. [Artifact 16363253366](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466201737/artifacts/16363253366) contains the replacement JAR and build receipt. JAR SHA256: `7f0d51c7d578632dd85ebc25d1c667577ff95ecb49f0872fdd8449a4555bc2dc`.
+- Production JAR SHA256 before and after build: `a5792c9317171bd8d4c8b512d98e1aa2ad01c1a52ae3da20506b682b8b83bd67`.
+- [Placement regression run 48466201871](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466201871) passed all 2,318 assertions across ten suites.
+- Additional output collision and dependency preflight tests committed at `73a89c8762772d74107bbad1dbf2e1f3bc3941cd`; [follow-up build 48466313945](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48466313945) must be checked for final conclusion.
+
+### Build/use boundary
+
+The diagnostic artifact has the SAME mod ID as the production compatibility JAR and is a replacement, not an additional mod. Do not install both. Build output is explicitly prohibited inside mods directories; the script does not install anything. To reproduce, use Python 3.12, JDK 21 and a disposable or installed dependency library directory:
+
+```sh
+python dev/scripts/build_lostcities_diagnostic.py --libraries /path/to/libraries --lostcities /path/to/lostcities-1.21-8.4.1.jar --output /path/to/fresh-diagnostic-output
+```
+
+### Next runtime proof
+
+Use a separate copied instance and disposable world, preserving the original compatibility JAR outside that instance's mods directory. Verify the selected diagnostic JAR against its build receipt. Enable tracing with JVM argument `-Dinfinitedomain.lostcities.writeTrace=true`. First verify launch and absence of mixin application errors, then generate fresh city, normal, multibuilding, rail and adjacent-structure chunks. Capture `ID_NATIVE_WRITE_TRACE` records and independent before/after block evidence, checking for truncated records, unknown paths, duplicate or missing observations and cross-chunk writes. Do not use this diagnostic package as a production release. Compilation does not establish runtime mixin application or write-envelope completeness, and no game launch or headed run has occurred in this checkpoint.
