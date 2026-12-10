@@ -65,7 +65,7 @@ def build(libraries, lostcities, output, javac='javac'):
         metadata = classes/'META-INF/neoforge.mods.toml'
         with metadata.open('a', encoding='utf-8') as f:
             f.write('\n[[mixins]]\nconfig = "'+CONFIG+'"\n')
-        required = ['GenerationWriteTraceMixin','SectionWriteTraceMixin','AdjacentWriteTraceMixin','PostFlushWriteTraceMixin']
+        required = ['GenerationWriteTraceMixin','SectionWriteTraceMixin','AdjacentWriteTraceMixin','PostFlushWriteTraceMixin','PlannerCellMixin','NativePlannerGridMixin']
         for name in required:
             if not (classes/'infinitedomain/lostcitiescompat/diagnostic'/f'{name}.class').is_file():
                 raise ValueError('Missing compiled mixin: '+name)

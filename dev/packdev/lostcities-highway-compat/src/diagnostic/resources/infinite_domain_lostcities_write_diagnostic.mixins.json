@@ -7,7 +7,9 @@
     "GenerationWriteTraceMixin",
     "SectionWriteTraceMixin",
     "AdjacentWriteTraceMixin",
-    "PostFlushWriteTraceMixin"
+    "PostFlushWriteTraceMixin",
+    "PlannerCellMixin",
+    "NativePlannerGridMixin"
   ],
   "injectors": {
     "defaultRequire": 1
