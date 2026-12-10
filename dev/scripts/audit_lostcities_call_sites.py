@@ -11,6 +11,18 @@ TERRAIN = ROOT + 'LostCityTerrainFeature'
 MULTI = ROOT + 'lost/MultiChunk'
 DRIVER = ROOT + 'ChunkDriver'
 FIXER = ROOT + 'ChunkFixer'
+CACHE = DRIVER + '$SectionCache'
+SECTION = 'net/minecraft/world/level/chunk/LevelChunkSection'
+BULK = 'net/minecraft/world/level/chunk/BulkSectionAccess'
+LEVEL = 'net/minecraft/world/level/LevelAccessor'
+POS = 'Lnet/minecraft/core/BlockPos;'
+STATE = 'Lnet/minecraft/world/level/block/state/BlockState;'
+CACHE_DESC = '(L' + BULK + ';)V'
+GET_SECTION_DESC = '(' + POS + ')L' + SECTION + ';'
+SECTION_WRITE_DESC = '(III' + STATE + 'Z)' + STATE
+DIRECT_WRITE_DESC = '(' + POS + STATE + 'I)Z'
+ADJACENT_DESC = '(' + STATE + 'Lnet/minecraft/core/Direction;' + POS + 'Lnet/minecraft/world/level/chunk/ChunkAccess;)' + STATE
+VINE_DESC = '(L' + LEVEL + ';Lnet/minecraft/util/RandomSource;I' + STATE + POS + POS + ')V'
 GEN_DESC = '(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/chunk/ChunkAccess;)V'
 PLAN_DESC = '(Lmcjty/lostcities/worldgen/IDimensionInfo;)Lmcjty/lostcities/worldgen/lost/MultiChunk;'
 FIX_DESC = '(Lmcjty/lostcities/worldgen/IDimensionInfo;Lmcjty/lostcities/varia/ChunkCoord;)V'
@@ -80,6 +92,18 @@ def evaluate(report):
              [(TERRAIN, 'doNormalChunk', None), (DRIVER, 'actuallyGenerate', FLUSH_DESC)])
     contract('post_flush_fixer_has_vines_and_todo', FIXER, 'fix', FIX_DESC,
              [(FIXER, 'generateVines', None), (FIXER, 'executePostTodo', None)])
+    contract('section_destination_before_section_write', CACHE, 'generate', CACHE_DESC,
+             [(BULK, 'getSection', GET_SECTION_DESC), (SECTION, 'setBlockState', SECTION_WRITE_DESC)])
+    def count_contract(label, owner, method, desc, target, name, descriptor, count):
+        calls = classes.get(owner, {}).get((method, desc))
+        matches = [] if calls is None else [c for c in calls if
+            c['owner'] == target and c['method'] == name and c['descriptor'] == descriptor]
+        checks.append({'label': label, 'passed': len(matches) == count,
+                       'expectedCount': count, 'matches': matches})
+    count_contract('adjacent_direct_write', DRIVER, 'updateAdjacent', ADJACENT_DESC,
+                   LEVEL, 'setBlock', DIRECT_WRITE_DESC, 1)
+    count_contract('vine_direct_writes', FIXER, 'createVineStrip', VINE_DESC,
+                   LEVEL, 'setBlock', DIRECT_WRITE_DESC, 2)
     return {'schema': 1, 'sha256': PIN, 'callSitesVerified': all(c['passed'] for c in checks),
             'placementAuthorized': False, 'checks': checks,
             'limitations': ['Lexical bytecode call-site order is not control-flow dominance or proof of execution.',
