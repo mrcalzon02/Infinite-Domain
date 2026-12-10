@@ -7,6 +7,8 @@ on:
       - 'dev/scripts/build_lostcities_diagnostic.py'
       - 'dev/scripts/run_lostcities_diagnostic_smoke.py'
       - 'dev/scripts/reconcile_lostcities_write_samples.py'
+      - 'dev/scripts/compare_lostcities_control_world.py'
+      - 'dev/scripts/test_compare_lostcities_control_world.py'
       - 'dev/scripts/test_reconcile_lostcities_write_samples.py'
       - 'dev/scripts/audit_saved_spawner_integrity.py'
       - 'dev/scripts/test_lostcities_diagnostic_smoke.py'
@@ -39,6 +41,7 @@ jobs:
         run: |
           python -m unittest discover -s dev/scripts -p 'test_lostcities_diagnostic_*.py' -v
           python -m unittest discover -s dev/scripts -p test_reconcile_lostcities_write_samples.py -v
+          python -m unittest discover -s dev/scripts -p test_compare_lostcities_control_world.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -87,6 +90,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/reconcile_lostcities_write_samples.py --trace "$dir/runtime-evidence/server-console.log" --region "$dir/server/trace-smoke-world/region" --out "$dir/runtime-evidence/saved-write-reconciliation.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare same-seed no-city control world
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/compare_lostcities_control_world.py --treatment "$dir/server" --control "$dir/control" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
