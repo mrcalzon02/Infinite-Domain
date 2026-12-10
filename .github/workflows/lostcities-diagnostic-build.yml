@@ -12,6 +12,9 @@ on:
       - 'dev/scripts/audit_lostcities_planner_grid.py'
       - 'dev/scripts/audit_lostcities_native_lots.py'
       - 'dev/scripts/build_lostcities_geometry_catalog.py'
+      - 'dev/scripts/audit_lostcities_live_conflicts.py'
+      - 'dev/scripts/test_audit_lostcities_live_conflicts.py'
+      - 'dev/packdev/lostcities-highway-compat/src/main/java/infinitedomain/lostcitiescompat/NativeConflictProvider.java'
       - 'dev/scripts/export_lostcities_catalog_replay.py'
       - 'dev/packdev/lostcities-highway-compat/src/test/java/infinitedomain/lostcitiescompat/GeometryCatalogReplay.java'
       - 'dev/scripts/test_build_lostcities_geometry_catalog.py'
@@ -59,6 +62,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_planner_grid.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_native_lots.py -v
           python -m unittest discover -s dev/scripts -p test_build_lostcities_geometry_catalog.py -v
+          python -m unittest discover -s dev/scripts -p test_audit_lostcities_live_conflicts.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -101,6 +105,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Qualify live session conflict probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
+          python dev/scripts/audit_lostcities_live_conflicts.py --trace "$ev/server-console.log" --out "$ev/live-conflict-evidence.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Qualify native planner ownership rectangles
         shell: bash
         run: |
