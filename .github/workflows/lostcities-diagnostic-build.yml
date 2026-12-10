@@ -14,6 +14,10 @@ on:
       - 'dev/scripts/build_lostcities_geometry_catalog.py'
       - 'dev/scripts/audit_lostcities_live_conflicts.py'
       - 'dev/scripts/audit_lostcities_external_shadow.py'
+      - 'dev/scripts/create_lostcities_external_fixture.py'
+      - 'dev/scripts/test_create_lostcities_external_fixture.py'
+      - 'dev/scripts/audit_lostcities_external_fixture.py'
+      - 'dev/scripts/test_audit_lostcities_external_fixture.py'
       - 'dev/scripts/test_audit_lostcities_external_shadow.py'
       - 'dev/scripts/test_audit_lostcities_live_conflicts.py'
       - 'dev/packdev/lostcities-highway-compat/src/main/java/infinitedomain/lostcitiescompat/NativeConflictProvider.java'
@@ -66,6 +70,8 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_build_lostcities_geometry_catalog.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_live_conflicts.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_shadow.py -v
+          python -m unittest discover -s dev/scripts -p test_create_lostcities_external_fixture.py -v
+          python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_fixture.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -173,6 +179,23 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/compare_lostcities_control_world.py --treatment "$dir/server" --control "$dir/control" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Exercise controlled external datapack in separate disposable world
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          mkdir "$dir/fixture-server"
+          ln -s "$dir/server/libraries" "$dir/fixture-server/libraries"
+          cp "$dir/server/run.sh" "$dir/fixture-server/run.sh"
+          python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/fixture-server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/fixture-evidence" --fixture | tee -a "$GITHUB_STEP_SUMMARY"
+          python dev/scripts/audit_lostcities_external_fixture.py --trace "$dir/fixture-evidence/server-console.log" --region "$dir/fixture-server/trace-smoke-world/region" --out "$dir/fixture-evidence/fixture-audit.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lostcities-external-fixture
+          path: ${{ runner.temp }}/id-lc-native/fixture-evidence/
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
