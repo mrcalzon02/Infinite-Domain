@@ -9,6 +9,11 @@ NAMESPACE='id_fixture'
 ASSET='id_fixture:marker_lot'
 MARKER='minecraft:magenta_glazed_terracotta'
 SIZE=(5,3,5)
+# Distinct IDs at non-symmetric local coordinates independently qualify rotation.
+ACCENTS={(0,0,0):'minecraft:lime_glazed_terracotta',
+         (1,2,3):'minecraft:cyan_glazed_terracotta'}
+MARKERS=(MARKER,*ACCENTS.values())
+def marker_at(pos):return ACCENTS.get(tuple(pos),MARKER)
 def string(s):
     b=s.encode('utf-8');return struct.pack('>H',len(b))+b
 def tag(kind,name,payload):
@@ -21,11 +26,11 @@ def listing(name,kind,items):
 def ints(name,values):
     return listing(name,3,[struct.pack('>i',v) for v in values])
 def template():
-    # A small solid marker volume: orientation does not affect its footprint.
-    blocks=[compound(ints('pos',(x,y,z)),integer('state',0))
+    # A solid volume with two independently identifiable asymmetric markers.
+    blocks=[compound(ints('pos',(x,y,z)),integer('state',MARKERS.index(marker_at((x,y,z)))))
             for y in range(SIZE[1]) for z in range(SIZE[2]) for x in range(SIZE[0])]
     root=compound(integer('DataVersion',3955),ints('size',SIZE),
-                  listing('palette',10,[compound(text('Name',MARKER))]),
+                  listing('palette',10,[compound(text('Name',name)) for name in MARKERS]),
                   listing('blocks',10,blocks),listing('entities',10,[]))
     return gzip.compress(b'\x0a\x00\x00'+root,mtime=0)
 def create(world):

@@ -20,6 +20,7 @@ on:
       - 'dev/scripts/audit_lostcities_fixture_voxels.py'
       - 'dev/scripts/audit_lostcities_real_asset.py'
       - 'dev/scripts/audit_lostcities_template_transforms.py'
+      - 'dev/scripts/audit_lostcities_saved_orientation.py'
       - 'dev/scripts/stage_lostcities_real_asset.py'
       - 'kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt'
       - 'kubejs/data/infinite_domain/worldgen/structure/wasteland/radio_mast.json'
@@ -95,6 +96,7 @@ jobs:
           mkdir "$dir"
           python dev/scripts/audit_lostcities_real_asset.py --self-test
           python dev/scripts/audit_lostcities_template_transforms.py --self-test
+          python dev/scripts/audit_lostcities_saved_orientation.py --self-test
           python dev/scripts/stage_lostcities_real_asset.py --self-test
           python dev/scripts/audit_lostcities_real_asset.py --template kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt --out "$dir/geometry.json" | tee -a "$GITHUB_STEP_SUMMARY"
           python dev/scripts/stage_lostcities_real_asset.py --repo "$GITHUB_WORKSPACE" --world "$dir/world" | tee "$dir/staging.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -230,6 +232,13 @@ jobs:
           set -euo pipefail
           ev="$RUNNER_TEMP/id-lc-native/fixture-evidence"
           python dev/scripts/audit_lostcities_template_transforms.py --trace "$ev/server-console.log" --fixture "$ev/fixture-audit.json" --out "$ev/template-transforms.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Independently verify native rotation against saved asymmetric markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          ev="$dir/fixture-evidence"
+          python dev/scripts/audit_lostcities_saved_orientation.py --transforms "$ev/template-transforms.json" --region "$dir/fixture-server/trace-smoke-world/region" --out "$ev/saved-orientation.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Correlate fixture occupancy with exact measured native voxel changes
         shell: bash
         run: |

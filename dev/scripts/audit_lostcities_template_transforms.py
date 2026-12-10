@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import unittest
 
-from create_lostcities_external_fixture import ASSET as FIXTURE, SIZE
+from create_lostcities_external_fixture import ASSET as FIXTURE, SIZE, marker_at
 from stage_lostcities_real_asset import ASSET as REAL
 from audit_lostcities_real_asset import PIN
 
@@ -120,7 +120,7 @@ def audit(lines, asset, geometry, fixture=None):
 
 def fixture_geometry():
     return {'size': SIZE, 'cells': [{'pos': p, 'role': 'material',
-            'state': {'Name': 'minecraft:magenta_glazed_terracotta'}}
+            'state': {'Name': marker_at(p)}}
             for p in product(*(range(n) for n in SIZE))]}
 
 

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from create_lostcities_external_fixture import create,template,MARKER,SIZE
+from create_lostcities_external_fixture import create,template,MARKER,SIZE,ACCENTS,marker_at
 from audit_saved_spawner_integrity import NBT
 class FixtureTests(unittest.TestCase):
     def test_template_geometry(self):
@@ -13,6 +13,9 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(len(n['blocks']),75)
         self.assertEqual(len({tuple(b['pos']) for b in n['blocks']}),75)
         self.assertEqual(n['entities'],[])
+        decoded={tuple(b['pos']):n['palette'][b['state']]['Name'] for b in n['blocks']}
+        self.assertEqual({p:v for p,v in decoded.items() if v!=MARKER},ACCENTS)
+        self.assertTrue(all(v==marker_at(p) for p,v in decoded.items()))
     def test_exclusive_world_and_registry_paths(self):
         with tempfile.TemporaryDirectory() as td:
             world=Path(td)/'fixture'

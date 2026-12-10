@@ -5,7 +5,7 @@ from collections import Counter
 import json
 from pathlib import Path
 from audit_lostcities_external_shadow import RECORD
-from create_lostcities_external_fixture import ASSET,MARKER,SIZE
+from create_lostcities_external_fixture import ASSET,MARKERS,SIZE
 from reconcile_lostcities_write_samples import world_loader
 from audit_saved_spawner_integrity import block_at
 
@@ -39,7 +39,7 @@ def audit(starts,issues,loader):
                         local['unavailable']+=1;continue
                     try: block=block_at(chunk,x,y,z)
                     except (KeyError,IndexError,TypeError,ValueError):block=None
-                    local['marker' if block==MARKER else 'unavailable' if block is None else 'different']+=1
+                    local['marker' if block in MARKERS else 'unavailable' if block is None else 'different']+=1
         decisions=sorted(row['decisions'])
         if 'ALLOW' in decisions:issues.append('unexpected_admission')
         status=('incomplete' if local['unavailable'] else 'intact' if local['marker']==75
