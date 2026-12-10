@@ -74,9 +74,10 @@ abstract class AdjacentWriteTraceMixin {
     private boolean infiniteDomain$neighborWrite(LevelAccessor level,BlockPos pos,BlockState state,int flags,
         Operation<Boolean> original) {
         if(!NativeWriteTrace.active()) return original.call(level,pos,state,flags);
-        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        BlockPos targetPos=pos.immutable();
+        BlockState before=TraceSession.directBefore(level,targetPos);
         boolean accepted=original.call(level,pos,state,flags);
-        TraceSession.direct(accepted,x,y,z);
+        TraceSession.directAfter("adjacent",level,targetPos,before,state,accepted);
         return accepted;
     }
 }
@@ -102,9 +103,10 @@ abstract class PostFlushWriteTraceMixin {
     private static boolean infiniteDomain$vineWrite(LevelAccessor level,BlockPos pos,BlockState state,int flags,
         Operation<Boolean> original) {
         if(!NativeWriteTrace.active()) return original.call(level,pos,state,flags);
-        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        BlockPos targetPos=pos.immutable();
+        BlockState before=TraceSession.directBefore(level,targetPos);
         boolean accepted=original.call(level,pos,state,flags);
-        TraceSession.direct(accepted,x,y,z);
+        TraceSession.directAfter("vine",level,targetPos,before,state,accepted);
         return accepted;
     }
 }
