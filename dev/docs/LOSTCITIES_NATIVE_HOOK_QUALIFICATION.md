@@ -259,3 +259,20 @@ python dev/scripts/stage_lostcities_real_asset.py --repo /path/to/checkout --wor
 ```
 
 Next: qualify the pinned template palette/dependencies, integrate staging into paired treatment/control smoke harnesses, verify original asset placements and saved-state survival, and independently classify native building/transport occupancy versus terrain changes. The diagnostic registration is not the production spawn policy. No production assets or installed worlds were changed. Local GitHub DNS was unavailable, so repository writes and readback used the authenticated connector; no new runner execution was performed in this checkpoint.
+
+## Original asset sparse geometry and dependency preflight
+
+Starting revision: `1706f7506e340184565a5e1e018f08d933a4728b`.
+
+- `f10e8374e068bbbd5b1a84cbad633259e3d89e79`: original asset audit validates pinned NBT hash, dimensions, single palette, unique in-bounds coordinates, palette indexes and optionally supplied runtime block IDs; exports exact sparse local positions and states. Six local synthetic regression tests passed; actual pinned asset decoded locally using the repository decoder's NBT logic. Tested script blob `36e25a45ecb6413c9f9096e9b86a81d698433dab` matches remote readback.
+- Radio mast actual NBT: 2,397 compressed bytes, DataVersion 3955, dimensions 15x28x15, 6,300 bounding-volume positions, 576 explicit entries (480 material, 96 explicit air, 5,724 omitted positions), 21 palette states / 20 distinct block IDs, one spawner block entity, zero template entities. Nonvanilla namespace entry counts: tfmg 272, immersiveengineering 90, create 7, wastelands 1, the_wasteland_reworked 1. The pinned original cannot be faithfully tested with only NeoForge and Lost Cities installed. No runtime registry dump was supplied, so missingBlockIds=null and registryIdsCovered=false; no placement authorization.
+- `5fdea7071457eca26266019ef7e47e616870c7a3`: diagnostic CI now sparse-checks out the three pinned original asset inputs, runs audit/staging self-tests and actual isolated staging, retains geometry and staging receipts separately. It does not launch the original asset on the stock diagnostic server. Push-workflow lookup returned no runs yet at this checkpoint; CI execution and artifacts require readback.
+
+Do not replace unavailable block IDs with vanilla surrogates. For a faithful experiment obtain an actual runtime registry inventory from the copied authenticated full pack (including its KubeJS registrations), verify all required IDs and properties, and retain identical dependency hashes between treatment and control. Sparse material positions are not certified native geometry; explicit air can overwrite blocks, omitted positions are not implicit air, and beard_box terrain adaptation can affect beyond the template. Resolve actual piece transform and native architecture independently before drawing coexistence conclusions. Production assets and installed worlds remain unchanged.
+
+Reproduce offline:
+```sh
+python dev/scripts/audit_lostcities_real_asset.py --self-test
+python dev/scripts/audit_lostcities_real_asset.py --template kubejs/data/infinite_domain/structure/wasteland/radio_mast.nbt --out /path/to/new-geometry.json
+```
+Supply `--registry /path/to/actual-block-ids.json` (JSON array of IDs) for dependency coverage comparison. A supplied registry with missing IDs exits 2 while preserving the report. A complete ID list is necessary but not sufficient for runtime qualification.
