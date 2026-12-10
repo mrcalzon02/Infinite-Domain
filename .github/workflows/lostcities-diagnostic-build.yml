@@ -5,6 +5,7 @@ on:
     paths:
       - 'dev/packdev/lostcities-highway-compat/src/diagnostic/**'
       - 'dev/scripts/build_lostcities_diagnostic.py'
+      - 'dev/scripts/run_lostcities_diagnostic_smoke.py'
       - 'dev/scripts/test_lostcities_diagnostic_build.py'
       - '.github/workflows/lostcities-diagnostic-build.yml'
   workflow_dispatch:
@@ -67,4 +68,17 @@ jobs:
           name: lostcities-diagnostic-replacement
           path: ${{ runner.temp }}/id-lc-native/output/
           if-no-files-found: error
+          retention-days: 7
+      - name: Exercise native mixins in disposable world
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lostcities-runtime-smoke
+          path: ${{ runner.temp }}/id-lc-native/runtime-evidence/
+          if-no-files-found: warn
           retention-days: 7
