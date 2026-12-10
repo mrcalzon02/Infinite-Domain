@@ -1,0 +1,78 @@
+name: Lost Cities pinned native bytecode audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dev/scripts/audit_lostcities_hooks.py'
+      - 'dev/scripts/test_audit_lostcities_hooks.py'
+      - '.github/workflows/lostcities-native-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: dev/scripts
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify audit regression suite
+        run: python -m unittest discover -s dev/scripts -p test_audit_lostcities_hooks.py -v
+      - name: Fetch exact CurseForge dependency and verify SHA1
+        env:
+          PIN: 20d2b334e5a7c0c41ead82cef16cc64f779f334d
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lostcities-audit"
+          jar="$RUNNER_TEMP/lostcities-audit/lostcities-1.21-8.4.1.jar"
+          for host in edge.forgecdn.net mediafilez.forgecdn.net; do
+            if curl --fail --location --retry 2 --connect-timeout 15 --max-time 120 \
+              "https://$host/files/8602/197/lostcities-1.21-8.4.1.jar" -o "$jar" &&
+              printf '%s  %s\n' "$PIN" "$jar" | sha1sum --check; then
+              exit 0
+            fi
+            rm -f "$jar"
+          done
+          echo "::error::Could not obtain the exact pinned Lost Cities dependency"
+          exit 1
+      - name: Inspect pinned bytecode without loading classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/lostcities-audit"
+          status=0
+          python dev/scripts/audit_lostcities_hooks.py \
+            --jar "$dir/lostcities-1.21-8.4.1.jar" \
+            --expected-sha1 20d2b334e5a7c0c41ead82cef16cc64f779f334d \
+            > "$dir/native-hook-audit.json" || status=$?
+          python - "$dir/native-hook-audit.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          print("PINNED_NATIVE_AUDIT", json.dumps({k:v for k,v in data.items() if k != "targets"}, sort_keys=True))
+          for target in data.get("targets", []):
+              print("NATIVE_TARGET", target["expectedClass"], target["status"])
+              for signature in target.get("signatures", []):
+                  if any(name + "(" in signature["declaration"] for name in target["expectedMethods"]):
+                      print(signature["declaration"], signature["descriptor"])
+              if target.get("missingMethods"):
+                  print("MISSING_METHODS", target["missingMethods"])
+          PY
+          exit "$status"
+      - name: Preserve exact bytecode evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lostcities-pinned-native-audit
+          path: ${{ runner.temp }}/lostcities-audit/native-hook-audit.json
+          if-no-files-found: warn
+          retention-days: 7
