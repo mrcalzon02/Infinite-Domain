@@ -101,3 +101,7 @@ At `2758604ce9d8379e133e0eb2ba065500d01a3b47` the smoke gate additionally requir
 - Strengthened smoke execution: [48467635048](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48467635048).
 
 Consult actual run conclusion and artifacts; launch qualification remains pending until successful runtime evidence is read back. The stock profile is a controlled native baseline, not proof of Infinite Domain's full pack or third-party integration. Headed client proof, independent block delta comparisons and full write-path coverage are still required. No production JAR, live instance or existing world was changed.
+
+### First verified native runtime execution
+
+Run [48467527007](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48467527007), job 148883236293, completed successfully. Runtime receipt readback from job logs: serverReady=true, cleanStop=true, exitCode=0, traceCount=128, normalTraceCount=128, nonemptyTraceCount=81, errors=[], runtimeSmokePassed=true. [Runtime evidence artifact 16364074642](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48467527007/artifacts/16364074642) exists and was unexpired at verification. This qualifies the initial stock-profile headless runtime smoke only; the strengthened distinct-origin test is separately tracked. No independent block-delta or headed full-pack verification is implied. Next: analyze saved trace records, improve path coverage and reconcile trace coordinates with independently extracted saved block states before enabling any placement gate.
