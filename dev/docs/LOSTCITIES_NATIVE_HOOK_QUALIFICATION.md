@@ -310,3 +310,13 @@ Starting revision: `3b9e8309bdd9e6fec15c00929354fbf24847afc8`.
 Commit `8193e9c23f162bbecc9c72646c5e31a5d8dc9d03` changes the disposable treatment smoke harness: collect actual fixture transform receipts, wait until all four rotations have been observed, freeze their destination-chunk union (96-chunk cap), explicitly force-load and poll each requested chunk, and initiate successful shutdown only after native smoke and coverage gates pass. Three new synthetic coverage tests written. The original orientation requirement remains unchanged. Timeout, invalid fixture bounds, inconsistent transform or budget exhaustion cannot qualify coverage. Report requested, loaded and missing chunks; loaded acknowledgments are not a substitute for independent saved Anvil FULL status checks. New CI execution requires readback.
 
 No production data, assets, JAR or installed world changed. Next: verify complete saved orientation coverage; run the existing matched no-city control and then extend it to exact transform/marker comparison.
+
+## Coverage harness source correction
+
+Starting revision: `26ee508958fc7b92632279797d353a403df2d93f`.
+
+[Run 48633694247](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48633694247), job 149464160366, failed in Python preflight: SyntaxError, unterminated string literal at line 67 of run_lostcities_diagnostic_smoke.py. No new Minecraft launch occurred. The source insertion accidentally expanded a JavaScript replacement-string token at the regex end anchor, duplicating and splitting the original run function. This is an implementation defect, not a runtime chunk-completion failure.
+
+Commit `d6ca3d1938fb812c9f270a0523c26b7b3f8e8114` reconstructs the intended single FixtureCoverage class and run function, replaces the regex end anchor with Python's explicit end-of-string anchor, and removes the duplicated body. Exact committed source readback verified (blob c8ba0f34721073139687fe42d67eb828fdf2fcec, 208 lines). Existing three coverage regression tests retained. New Python execution and native runtime qualification remain pending; do not claim the repair passed until CI readback. Use literal replacement callbacks or direct string concatenation for future automated source edits, and verify syntax before claiming execution.
+
+Production assets, installed mods and existing worlds unchanged. Next: verify the repaired preflight, then the fixture completion and saved orientation receipts before proceeding to matched control improvements.
