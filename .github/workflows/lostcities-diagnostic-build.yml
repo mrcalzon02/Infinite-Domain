@@ -13,6 +13,8 @@ on:
       - 'dev/scripts/audit_lostcities_native_lots.py'
       - 'dev/scripts/build_lostcities_geometry_catalog.py'
       - 'dev/scripts/audit_lostcities_live_conflicts.py'
+      - 'dev/scripts/audit_lostcities_external_shadow.py'
+      - 'dev/scripts/test_audit_lostcities_external_shadow.py'
       - 'dev/scripts/test_audit_lostcities_live_conflicts.py'
       - 'dev/packdev/lostcities-highway-compat/src/main/java/infinitedomain/lostcitiescompat/NativeConflictProvider.java'
       - 'dev/scripts/export_lostcities_catalog_replay.py'
@@ -63,6 +65,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_native_lots.py -v
           python -m unittest discover -s dev/scripts -p test_build_lostcities_geometry_catalog.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_live_conflicts.py -v
+          python -m unittest discover -s dev/scripts -p test_audit_lostcities_external_shadow.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -141,6 +144,12 @@ jobs:
           set -euo pipefail
           ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
           python dev/scripts/build_lostcities_geometry_catalog.py --lots "$ev/native-lot-inventory.json" --delta "$ev/origin-section-deltas.json" --direct "$ev/direct-write-evidence.json" --grid "$ev/native-planner-grid.json" --out "$ev/native-geometry-catalog.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare actual external structure footprints with native geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
+          python dev/scripts/audit_lostcities_external_shadow.py --trace "$ev/server-console.log" --catalog "$ev/native-geometry-catalog.json" --out "$ev/external-shadow-evidence.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Replay real diagnostic claims through Java placement admission
         shell: bash
         run: |
