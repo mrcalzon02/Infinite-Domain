@@ -1,4 +1,4 @@
-package infinitedomain.lostcitiescompat.diagnostic;
+package infinitedomain.lostcitiescompat.diagnosticbridge;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import infinitedomain.lostcitiescompat.NativeWriteTrace;
@@ -16,7 +16,15 @@ public final class TraceSession {
     public record Ticket(NativeWriteTrace.Scope scope, boolean log) {}
     private TraceSession() {}
 
-    public static Ticket open(WorldGenRegion region,ChunkAccess chunk) {
+    public static Ticket openSafely(WorldGenRegion region,ChunkAccess chunk) {
+        try { return open(region,chunk); }
+        catch (RuntimeException failure) {
+            LOG.log(System.Logger.Level.WARNING,"Write trace setup failed",failure);
+            return null;
+        }
+    }
+
+    private static Ticket open(WorldGenRegion region,ChunkAccess chunk) {
         if(!ENABLED) return null;
         boolean log=REMAINING.getAndUpdate(n->n>0?n-1:0)>0;
         if(!log && !NativeWriteTrace.active()) return null;

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import infinitedomain.lostcitiescompat.NativeWriteTrace;
+import infinitedomain.lostcitiescompat.diagnosticbridge.TraceSession;
 import infinitedomain.lostcitiescompat.NativeWriteTrace.Kind;
 import infinitedomain.lostcitiescompat.NativeWriteTrace.Phase;
 import mcjty.lostcities.worldgen.IDimensionInfo;
@@ -25,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class GenerationWriteTraceMixin {
     @WrapMethod(method="generate")
     private void infiniteDomain$traceGeneration(WorldGenRegion region, ChunkAccess chunk, Operation<Void> original) {
-        TraceSession.Ticket ticket=TraceSession.open(region,chunk);
+        TraceSession.Ticket ticket=TraceSession.openSafely(region,chunk);
         if(ticket==null){original.call(region,chunk);return;}
         try {
             original.call(region,chunk);
