@@ -38,10 +38,12 @@ def create(world):
         with p.open('x',encoding='utf-8') as f:json.dump(value,f,indent=2)
     write('pack.mcmeta',{'pack':{'pack_format':48,'description':'Disposable Infinite Domain external marker fixture'}})
     base=f'data/{NAMESPACE}/worldgen'
+    # In 1.21-era JigsawPlacement the root pieces are published only when size > 0.
+    # No connector blocks exist, so depth one still yields exactly one piece.
     write(f'{base}/structure/marker_lot.json', {
         'type':'minecraft:jigsaw','biomes':'#minecraft:is_overworld',
         'step':'surface_structures','spawn_overrides':{},'terrain_adaptation':'none',
-        'start_pool':f'{NAMESPACE}:marker_pool','size':0,
+        'start_pool':f'{NAMESPACE}:marker_pool','size':1,
         'start_height':{'absolute':0},'project_start_to_heightmap':'WORLD_SURFACE_WG',
         'max_distance_from_center':16,'use_expansion_hack':False})
     write(f'{base}/template_pool/marker_pool.json', {
