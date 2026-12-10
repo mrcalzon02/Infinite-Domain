@@ -18,6 +18,47 @@ class SmokeTests(unittest.TestCase):
     def test_missing_coordinates_cannot_qualify(self):
         self.assertEqual(smoke.trace_metrics(['returnedNormally=true, observations=42']),(1,1,0))
 
+    def coverage_line(self,i,rotation):
+        return (f'ID_EXTERNAL_TEMPLATE_TRANSFORM dim=minecraft:overworld asset=id_fixture:marker_lot '
+                f'start={i},0 target={i},0 origin={i*16},64,0 rotation={rotation} '
+                f'bounds={i*16-2},64,0,{i*16+2},66,4 envelopeVerified=false')
+
+    def test_fixture_coverage_waits_for_all_rotations_and_chunks(self):
+        coverage=smoke.FixtureCoverage()
+        commands=[]
+        rotations=('NONE','CLOCKWISE_90','CLOCKWISE_180','COUNTERCLOCKWISE_90')
+        for i,r in enumerate(rotations[:3]):coverage.observe(self.coverage_line(i,r))
+        coverage.advance(commands.append,0)
+        self.assertEqual(commands,[])
+        coverage.observe(self.coverage_line(3,rotations[3]))
+        coverage.advance(commands.append,0)
+        self.assertEqual(coverage.selected,{(-1,0),(0,0),(1,0),(2,0),(3,0)})
+        self.assertIn('forceload add -16 0',commands)
+        self.assertFalse(coverage.complete)
+        for x,z in sorted(coverage.selected):coverage.observe(f'[Server] ID_FIXTURE_LOADED_{x}_{z}')
+        self.assertTrue(coverage.complete)
+        self.assertEqual(coverage.receipt()['missingChunks'],[])
+
+    def test_fixture_coverage_freezes_and_ignores_unknown_ack(self):
+        coverage=smoke.FixtureCoverage()
+        for i,r in enumerate(('NONE','CLOCKWISE_90','CLOCKWISE_180','COUNTERCLOCKWISE_90')):
+            coverage.observe(self.coverage_line(i,r))
+        coverage.advance(lambda s:None,0)
+        selected=set(coverage.selected)
+        coverage.observe(self.coverage_line(20,'NONE'))
+        coverage.observe('[Server] ID_FIXTURE_LOADED_20_0')
+        self.assertEqual(coverage.selected,selected)
+        self.assertEqual(coverage.loaded,set())
+
+    def test_fixture_coverage_rejects_budget_overflow(self):
+        coverage=smoke.FixtureCoverage()
+        coverage.max_chunks=1
+        for i,r in enumerate(('NONE','CLOCKWISE_90','CLOCKWISE_180','COUNTERCLOCKWISE_90')):
+            coverage.observe(self.coverage_line(i,r))
+        coverage.advance(lambda s:self.fail('unexpected command'),0)
+        self.assertIn('fixture chunk budget exceeded',coverage.issues)
+        self.assertFalse(coverage.complete)
+
     def test_existing_world_is_untouched(self):
         with tempfile.TemporaryDirectory() as temp:
             base=Path(temp)
