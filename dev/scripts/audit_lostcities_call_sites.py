@@ -30,7 +30,7 @@ def parse_methods(owner, disassembly):
                 methods[key] = []
             name = None
             continue
-        decl = re.match(r'^\s{2}(\S.*)\([^)]*\).+;$', line)
+        decl = re.match(r'^\s{2}(\S.*)\([^)]*\).*;$', line)
         if decl and not re.match(r'^\s*\d+:', line):
             name = decl.group(1).split()[-1]
             key = None
