@@ -19,7 +19,13 @@ def fixture():
                            ('', 'generateDebris', None), (a.DRIVER, 'actuallyGenerate', a.FLUSH_DESC),
                            (a.FIXER, 'fix', a.FIX_DESC)]),
         a.FIXER: method('fix', a.FIX_DESC,
-                        [('', 'generateVines', None), ('', 'executePostTodo', None)]),
+                        [('', 'generateVines', None), ('', 'executePostTodo', None)]) + '\n' +
+                 method('createVineStrip', a.VINE_DESC,
+                        [(a.LEVEL, 'setBlock', a.DIRECT_WRITE_DESC)] * 2),
+        a.CACHE: method('generate', a.CACHE_DESC,
+                        [(a.BULK, 'getSection', a.GET_SECTION_DESC), (a.SECTION, 'setBlockState', a.SECTION_WRITE_DESC)]),
+        a.DRIVER: method('updateAdjacent', a.ADJACENT_DESC,
+                         [(a.LEVEL, 'setBlock', a.DIRECT_WRITE_DESC)]),
     }
     return {'sha256': a.PIN, 'inspectionComplete': True,
             'targets': [{'class': k.replace('/', '.'), 'status': 'inspected', 'disassembly': v}
@@ -30,7 +36,7 @@ class CallSiteTests(unittest.TestCase):
         result = audit.evaluate(fixture())
         self.assertTrue(result['callSitesVerified'])
         self.assertFalse(result['placementAuthorized'])
-        self.assertEqual(len(result['checks']), 4)
+        self.assertEqual(len(result['checks']), 7)
 
     def test_unpinned_or_incomplete(self):
         for k, v in [('sha256', '0'*64), ('inspectionComplete', False)]:
@@ -64,6 +70,20 @@ class CallSiteTests(unittest.TestCase):
     def test_unrelated_method_cannot_supply_calls(self):
         r = fixture()
         r['targets'][0]['disassembly'] = method('other', '()V', [('', 'placeBuilding', None)]) + '\n' + method('calculateBuildings', audit.PLAN_DESC, [('', 'canPlaceBuilding', None)])
+        self.assertFalse(audit.evaluate(r)['callSitesVerified'])
+
+    def test_incomplete_direct_write_coverage(self):
+        r = fixture()
+        row = next(t for t in r['targets'] if t['class'] == audit.FIXER.replace('/', '.'))
+        row['disassembly'] = row['disassembly'].replace('setBlock:', 'untrackedWrite:', 1)
+        result = audit.evaluate(r)
+        self.assertFalse(result['callSitesVerified'])
+        self.assertFalse(next(c for c in result['checks'] if c['label'] == 'vine_direct_writes')['passed'])
+
+    def test_wrong_section_write_descriptor(self):
+        r = fixture()
+        row = next(t for t in r['targets'] if t['class'] == audit.CACHE.replace('/', '.'))
+        row['disassembly'] = row['disassembly'].replace(audit.SECTION_WRITE_DESC, '()V')
         self.assertFalse(audit.evaluate(r)['callSitesVerified'])
 
     def test_duplicate_class_rejected(self):
