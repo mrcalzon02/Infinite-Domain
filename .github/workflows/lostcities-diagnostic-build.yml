@@ -10,6 +10,8 @@ on:
       - 'dev/scripts/audit_lostcities_section_deltas.py'
       - 'dev/scripts/audit_lostcities_direct_writes.py'
       - 'dev/scripts/audit_lostcities_planner_grid.py'
+      - 'dev/scripts/audit_lostcities_native_lots.py'
+      - 'dev/scripts/test_audit_lostcities_native_lots.py'
       - 'dev/scripts/test_audit_lostcities_planner_grid.py'
       - 'dev/scripts/test_audit_lostcities_direct_writes.py'
       - 'dev/scripts/test_audit_lostcities_section_deltas.py'
@@ -51,6 +53,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_section_deltas.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_direct_writes.py -v
           python -m unittest discover -s dev/scripts -p test_audit_lostcities_planner_grid.py -v
+          python -m unittest discover -s dev/scripts -p test_audit_lostcities_native_lots.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -99,6 +102,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/audit_lostcities_planner_grid.py --trace "$dir/runtime-evidence/server-console.log" --out "$dir/runtime-evidence/native-planner-grid.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Inventory native single buildings and transportation plans
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/audit_lostcities_native_lots.py --trace "$dir/runtime-evidence/server-console.log" --planner "$dir/runtime-evidence/native-planner-grid.json" --out "$dir/runtime-evidence/native-lot-inventory.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Qualify immediate origin-section delta evidence
         shell: bash
         run: |
