@@ -40,7 +40,8 @@ def build(libraries, lostcities, output, javac='javac'):
     before = digest(PRODUCTION) if PRODUCTION.is_file() else None
     output.mkdir(parents=True, exist_ok=True)
     target = output / OUTPUT_NAME
-    if target.exists() or target.is_symlink():
+    receipt_path = output / 'diagnostic-build-receipt.json'
+    if any(p.exists() or p.is_symlink() for p in (target, receipt_path)):
         raise ValueError('Use a fresh diagnostic output directory; existing artifact not overwritten')
     with tempfile.TemporaryDirectory(prefix='id-lc-diagnostic-') as work:
         temp = Path(work)
@@ -84,7 +85,7 @@ def build(libraries, lostcities, output, javac='javac'):
                'sourceCount':len(sources),'productionJarUnchanged':True,
                'productionJarSha256':before,'runtimeVerified':False,
                'replacementOnly':True,'placementAuthorized':False}
-    with (output/'diagnostic-build-receipt.json').open('x',encoding='utf-8') as f:
+    with receipt_path.open('x',encoding='utf-8') as f:
         json.dump(receipt,f,indent=2)
     print(json.dumps(receipt,indent=2))
 

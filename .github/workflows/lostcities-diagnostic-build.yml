@@ -5,6 +5,7 @@ on:
     paths:
       - 'dev/packdev/lostcities-highway-compat/src/diagnostic/**'
       - 'dev/scripts/build_lostcities_diagnostic.py'
+      - 'dev/scripts/test_lostcities_diagnostic_build.py'
       - '.github/workflows/lostcities-diagnostic-build.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +30,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify isolated build preflight
+        run: python -m unittest discover -s dev/scripts -p test_lostcities_diagnostic_build.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
