@@ -242,3 +242,20 @@ Starting revision: `fb2ad4806f6894cad1dc2862b7cf0cd72eb8dfbd`.
 - `8864605534fb94f9ac6fd106534f94630f1ad297`: independent bounded decompression, exact population and companion-summary membership/value checks, negative-coordinate-safe per-voxel fixture intersection. Report measured changes, no net change, unmeasured positions, broad conflict without measured intersection and marker changes. Five additional Python fixtures. [Voxel qualification 48486966883](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48486966883) requires final readback.
 
 Net change masks do not prove every attempted write, cross-origin attribution, future clearance or ordering. Marker integrity alone cannot establish whether a structure was generated over a native building. Next: read voxel qualification, measure native architectural occupancy separately from terrain changes, select an unchanged real pack asset and test native coexistence/adjacency with actual pack data. Eight incomplete fixture starts remain unresolved. Production assets and existing worlds unchanged.
+
+## Exact voxel readback and original asset staging
+
+Starting revision: `fcc329c9b62234cae87db00f2232b09e84394a93`.
+
+[Run 48486966883](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48486966883), job 148948145922, completed successfully; verified job steps and log receipt. All five new voxel tests passed (64 Python fixture tests total). 128 measured origins, 320,642 net changed voxels, 406 fixture positions intersected, 779 measured positions without net change, 165 unmeasured positions; 14 fully measured starts, eight starts intersected, six broad conflicts without measured intersection. Zero marker removals or creations and no audit issues. Ten comparable same-seed control starts were intact in both worlds. Placement authorization remained false. An intersection does not establish architectural damage or temporal ordering; zero marker removals is not evidence that native architecture survived.
+
+Commit `25a2a9a8cab9bdb4f08df9a832319dda6f27a503` adds `dev/scripts/stage_lostcities_real_asset.py`. The selected existing template is `infinite_domain:wasteland/radio_mast`, blob `feecb8a42385ffac39323e1b652c4a6635ff09d0`, with pinned original structure and pool definitions. Its primitive wasteland biome registration is intentionally disabled in production. For a disposable stock-profile experiment only, the staging script replaces the biome tag and creates a dense single-asset structure set; it retains the original NBT bytes, rigid pool and beard_box terrain adaptation. Four local synthetic staging tests passed; local tested script blob matched remote readback `6c422b8bd7990209c90186ab40c678564a2dad67`. Actual template staging and runtime are not yet verified. Do not install this datapack in an existing world or use it as a production reactivation.
+
+From a checkout at the pinned revision or later with unchanged pinned assets:
+
+```sh
+python dev/scripts/stage_lostcities_real_asset.py --self-test
+python dev/scripts/stage_lostcities_real_asset.py --repo /path/to/checkout --world /path/to/new-disposable-world
+```
+
+Next: qualify the pinned template palette/dependencies, integrate staging into paired treatment/control smoke harnesses, verify original asset placements and saved-state survival, and independently classify native building/transport occupancy versus terrain changes. The diagnostic registration is not the production spawn policy. No production assets or installed worlds were changed. Local GitHub DNS was unavailable, so repository writes and readback used the authenticated connector; no new runner execution was performed in this checkpoint.
