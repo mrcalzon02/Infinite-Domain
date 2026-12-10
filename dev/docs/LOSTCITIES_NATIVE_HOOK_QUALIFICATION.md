@@ -41,3 +41,19 @@ The separate CI workflow retrieves only the pinned dependency, rejects a hash mi
 ## Exact dependency retrieval checkpoint
 
 Run 48460764542 downloaded the dependency and matched the required SHA1. Observed SHA256: `270e59f8197b3d96e590099c590e44fb6443e8aceeb886d2f7106f70241ab1bc`. Ten audit fixture tests passed; native inspection returned incomplete and retained an evidence artifact. Do not interpret that first report's missing object-return methods as confirmed absence: the audit parser consumed descriptors ending in semicolons as declarations. Fixed in `c0f3cdb80a19ad2b6dd5b214903f6ca29f1f2209`, with object/array regression coverage in `ae5f276a052d745aa527b9f1a396ac58e9327dfd`. Review the subsequent pinned audit before selecting a hook. No production JAR or mixin changes.
+
+## Verified native call-site checkpoint
+
+The corrected descriptor audit ([run 48460932298](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48460932298)) passed all eight classes and eleven fixture tests. The expanded call-site qualification ([run 48461429523](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48461429523), commit `01bf9cd3a0c735520e50a7f2de95b746f68c7b7d`) passed eighteen fixture tests and four native bytecode contracts, with [evidence artifact 16361546335](https://github.com/mrcalzon02/Infinite-Domain/actions/runs/48461429523/artifacts/16361546335).
+
+Verified lexical offsets in the exact pinned JAR:
+
+| Caller | Invocations |
+|---|---|
+| MultiChunk.calculateBuildings | canPlaceBuilding 613; placeBuilding 626 |
+| LostCityTerrainFeature.generate | doCityChunk 295; doNormalChunk 306; generateDebris 685; ChunkDriver.actuallyGenerate 693; ChunkFixer.fix 732 |
+| ChunkFixer.fix | generateVines 48; executePostTodo 53 |
+
+Offsets are bytecode positions, not source lines, and do not prove branch dominance or executed order under mixins. The next diagnostic should observe generation from entry through post-todo completion without changing native decisions. Source review reveals additional cross-chunk hazards: ChunkDriver.updateAdjacent may directly update an already FULL neighbor; ChunkFixer.createVineStrip writes via LevelAccessor.setBlock on the neighboring edge; deferred callbacks can issue other writes. ChunkDriver.getBlock also populates the section cache during reads, so a cache insertion alone must not be labeled a newly changed voxel. Compare actual committed section writes and direct writes, tracking origin and destination chunks and distinguishing attempted from committed changes. Missing paths, asynchronous callbacks or truncated observations must prevent any claim of complete write-envelope certification.
+
+The early native admission boundary is the canPlaceBuilding call before placeBuilding; do not invoke final BuildingInfo recursively from this boundary. The later StructureAvoidance check is not a complete native occupancy provider. Do not cancel native generation based on a diagnostic trace. Next deliverable: bounded, opt-in runtime write diagnostics with independently checked native signatures and controlled fresh-chunk evidence. No production mixin or compatibility JAR was changed here.
