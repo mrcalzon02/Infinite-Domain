@@ -12,6 +12,8 @@ on:
       - 'dev/scripts/audit_lostcities_planner_grid.py'
       - 'dev/scripts/audit_lostcities_native_lots.py'
       - 'dev/scripts/build_lostcities_geometry_catalog.py'
+      - 'dev/scripts/export_lostcities_catalog_replay.py'
+      - 'dev/packdev/lostcities-highway-compat/src/test/java/infinitedomain/lostcitiescompat/GeometryCatalogReplay.java'
       - 'dev/scripts/test_build_lostcities_geometry_catalog.py'
       - 'dev/scripts/test_audit_lostcities_native_lots.py'
       - 'dev/scripts/test_audit_lostcities_planner_grid.py'
@@ -129,6 +131,17 @@ jobs:
           set -euo pipefail
           ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
           python dev/scripts/build_lostcities_geometry_catalog.py --lots "$ev/native-lot-inventory.json" --delta "$ev/origin-section-deltas.json" --direct "$ev/direct-write-evidence.json" --grid "$ev/native-planner-grid.json" --out "$ev/native-geometry-catalog.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Replay real diagnostic claims through Java placement admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          ev="$RUNNER_TEMP/id-lc-native/runtime-evidence"
+          project=dev/packdev/lostcities-highway-compat
+          python dev/scripts/export_lostcities_catalog_replay.py --catalog "$ev/native-geometry-catalog.json" --out "$ev/catalog-replay.tsv"
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          javac --release 21 -d "$out" "$project/src/main/java/infinitedomain/lostcitiescompat/PlacementAdmission.java" "$project/src/test/java/infinitedomain/lostcitiescompat/GeometryCatalogReplay.java"
+          java -cp "$out" infinitedomain.lostcitiescompat.GeometryCatalogReplay "$ev/catalog-replay.tsv" | tee "$ev/catalog-replay-result.txt" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Reconcile native write samples with saved Anvil block IDs
         shell: bash
         run: |
