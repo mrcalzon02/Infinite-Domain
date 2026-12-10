@@ -30,7 +30,7 @@ jobs:
           tests=src/test/java/infinitedomain/lostcitiescompat
           out="$(mktemp -d)"
           trap 'rm -rf "$out"' EXIT
-          names=(PlacementAdmission PlacementBatch PlacementGroups PlacementReservations PlacementLifecycle NativeOccupancy NativeOccupancyCollector NativePlacementGate NativeOccupancyIndex NativeWriteTrace SectionDelta NativePlannerGrid)
+          names=(PlacementAdmission PlacementBatch PlacementGroups PlacementReservations PlacementLifecycle NativeOccupancy NativeOccupancyCollector NativePlacementGate NativeOccupancyIndex NativeWriteTrace SectionDelta NativePlannerGrid NativeConflictProvider)
           inputs=()
           for name in "${names[@]}"; do
             inputs+=("$src/$name.java" "$tests/${name}Test.java")
