@@ -57,7 +57,7 @@ def run(server, output, lostcities, evidence, timeout=240):
     (config/'common.toml').write_text('[profiles]\ndimensionsWithProfiles = ["minecraft:overworld=default"]\n')
     (server/'eula.txt').write_text('eula=true\n')
     (server/'server.properties').write_text('level-name=trace-smoke-world\nlevel-seed=73421\nserver-ip=127.0.0.1\nserver-port=25579\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmax-tick-time=120000\nallow-nether=false\n')
-    (server/'user_jvm_args.txt').write_text('-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n')
+    (server/'user_jvm_args.txt').write_text('-Xms1G\n-Xmx4G\n-Dinfinitedomain.lostcities.writeTrace=true\n-Dinfinitedomain.lostcities.sectionSnapshots=true\n')
     log=evidence/'server-console.log'
     lines=queue.Queue(maxsize=4096)
     proc=subprocess.Popen(['bash','run.sh','nogui'],cwd=server,stdin=subprocess.PIPE,

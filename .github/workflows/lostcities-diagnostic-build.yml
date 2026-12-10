@@ -7,6 +7,8 @@ on:
       - 'dev/scripts/build_lostcities_diagnostic.py'
       - 'dev/scripts/run_lostcities_diagnostic_smoke.py'
       - 'dev/scripts/reconcile_lostcities_write_samples.py'
+      - 'dev/scripts/audit_lostcities_section_deltas.py'
+      - 'dev/scripts/test_audit_lostcities_section_deltas.py'
       - 'dev/scripts/compare_lostcities_control_world.py'
       - 'dev/scripts/test_compare_lostcities_control_world.py'
       - 'dev/scripts/test_reconcile_lostcities_write_samples.py'
@@ -42,6 +44,7 @@ jobs:
           python -m unittest discover -s dev/scripts -p 'test_lostcities_diagnostic_*.py' -v
           python -m unittest discover -s dev/scripts -p test_reconcile_lostcities_write_samples.py -v
           python -m unittest discover -s dev/scripts -p test_compare_lostcities_control_world.py -v
+          python -m unittest discover -s dev/scripts -p test_audit_lostcities_section_deltas.py -v
       - name: Install pinned NeoForge in disposable workspace
         shell: bash
         run: |
@@ -84,6 +87,12 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/id-lc-native"
           python dev/scripts/run_lostcities_diagnostic_smoke.py --server "$dir/server" --output "$dir/output" --lostcities "$dir/lostcities.jar" --evidence "$dir/runtime-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Qualify immediate origin-section delta evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/id-lc-native"
+          python dev/scripts/audit_lostcities_section_deltas.py --trace "$dir/runtime-evidence/server-console.log" --out "$dir/runtime-evidence/origin-section-deltas.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Reconcile native write samples with saved Anvil block IDs
         shell: bash
         run: |
