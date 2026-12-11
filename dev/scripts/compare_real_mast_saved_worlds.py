@@ -14,7 +14,12 @@ from reconcile_lostcities_write_samples import world_loader
 ASSET="infinite_domain:wasteland/radio_mast"
 DEFINITION="kubejs/data/infinite_domain/worldgen/structure/wasteland/radio_mast.json"
 PROBE="kubejs/server_scripts/worldgen_benchmark.js"
+POOL="kubejs/data/infinite_domain/worldgen/template_pool/wasteland/radio_mast.json"
+PROCESSOR="kubejs/data/infinite_domain/worldgen/processor_list/wasteland/radio_mast_ignore_air_diagnostic.json"
 EXPECTED_DIFF={DEFINITION,PROBE}
+COMPARISONS={"original":EXPECTED_DIFF,
+             "ignore-air-vs-no-mast":EXPECTED_DIFF|{POOL,PROCESSOR},
+             "ignore-air-vs-no-adaptation":{POOL,PROCESSOR}}
 WORLD="Infinite Domain - Worldgen Benchmark"
 
 
@@ -22,7 +27,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def qualify(baseline,treatment):
+def qualify(baseline,treatment,mode="original"):
     for key in ("seed","worldName","gitHead","launcher","mods","serverModPolicy","suite","variant"):
         if baseline[key]!=treatment[key]:
             raise ValueError("Run input mismatch: "+key)
@@ -32,14 +37,14 @@ def qualify(baseline,treatment):
         return {x["path"]:x["sha256"] for x in m["configurationFiles"]}
     a,b=files(baseline),files(treatment)
     diff={k for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
-    if diff!=EXPECTED_DIFF:
+    if diff!=COMPARISONS[mode]:
         raise ValueError("Unexpected configuration differences: "+str(sorted(diff)))
     return sorted(diff)
 
 
-def compare(baseline_run,treatment_run,template,placement):
+def compare(baseline_run,treatment_run,template,placement,mode="original"):
     a,b=read(baseline_run/"manifest.json"),read(treatment_run/"manifest.json")
-    changed=qualify(a,b)
+    changed=qualify(a,b,mode)
     for run in (baseline_run,treatment_run):
         result=read(run/"result.json")
         if result["status"]!="complete" or result["completedChunks"]!=result["plannedChunks"]:
@@ -56,6 +61,7 @@ def compare(baseline_run,treatment_run,template,placement):
     if not ar.is_dir() or not br.is_dir():raise ValueError("Retained saved world missing")
     geo=inspect(read_template(template))
     starts={tuple(row["start"]):row for row in rows}
+    if len(starts)!=len(rows):raise ValueError("Duplicate saved start records")
     # First obtain only the known persisted start chunks and their native bounds.
     get=world_loader(br,set(starts))
     boxes=[]
@@ -88,6 +94,7 @@ def compare(baseline_run,treatment_run,template,placement):
     counts=Counter()
     losses=Counter()
     changes=Counter()
+    restored=Counter()
     examples=[]
     for pos,role in sorted(points.items()):
         old,new=saved(baseline,pos),saved(treatment,pos)
@@ -97,6 +104,8 @@ def compare(baseline_run,treatment_run,template,placement):
             outcome="different"
             if old["Name"] not in AIR and new["Name"] in AIR:
                 losses[role]+=1
+            if old["Name"] in AIR and new["Name"] not in AIR:
+                restored[role]+=1
             changes[(role,old["Name"],new["Name"])]+=1
             if role in ("omitted","halo") and len(examples)<100:
                 examples.append({"pos":pos,"role":role,"baseline":old,"treatment":new})
@@ -104,6 +113,7 @@ def compare(baseline_run,treatment_run,template,placement):
     return {"schema":1,"asset":ASSET,"baselineRun":a["runId"],"treatmentRun":b["runId"],
             "expectedConfigurationDifferences":changed,"starts":boxes,"counts":dict(counts),
             "candidatePositions":len(points),"baselineNonAirToAir":dict(losses),
+            "baselineAirToNonAir":dict(restored),"comparisonMode":mode,
             "mostCommonTransitions":[{"role":k[0],"from":k[1],"to":k[2],"count":v}
                                      for k,v in changes.most_common(100)],
             "outsideWriteSamples":examples,"architecturalPreservationVerified":False,
@@ -111,15 +121,16 @@ def compare(baseline_run,treatment_run,template,placement):
             "limitations":["Same seed and matching manifest metadata; no actual native ownership map.",
                            "Two different live executions can differ for reasons other than the mast.",
                            "Missing saved sections are unavailable, not air.",
-                           "The baseline registered the mast with the vanilla biome tag but had no saved starts."]}
+                           "Direct no-adaptation baseline contains generated masts; other baselines registered the mast with an ineligible biome tag and observed no starts."]}
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("baseline","treatment","template","placement","out"):
         p.add_argument("--"+key,type=Path,required=True)
+    p.add_argument("--mode",choices=sorted(COMPARISONS),default="original")
     a=p.parse_args()
-    result=compare(a.baseline,a.treatment,a.template,read(a.placement))
+    result=compare(a.baseline,a.treatment,a.template,read(a.placement),a.mode)
     with a.out.open("x",encoding="utf-8") as f:json.dump(result,f,indent=2)
     print(json.dumps({k:v for k,v in result.items() if k not in
                       ("starts","mostCommonTransitions","outsideWriteSamples")},indent=2))
