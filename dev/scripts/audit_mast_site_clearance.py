@@ -203,6 +203,39 @@ def saved_checks(box, geo, loader):
     return {"counts": dict(counts), "firstExamples": examples}
 
 
+def neighbors(bounds):
+    for dx, dz in ((0, -16), (16, 0), (0, 16), (-16, 0)):
+        yield [v + (dx, 0, dz)[i % 3] for i, v in enumerate(bounds)]
+
+
+def nearby_review(sites, geo, lookup):
+    """Dry run at the saved elevation. Reserve original sites and proposed alternatives."""
+    reserved = [r["bounds"] for r in sites]
+    for r in sorted(sites, key=lambda row: tuple(row["start"])):
+        if r["rotationReview"]["unflaggedRotations"]:
+            continue
+        choices = []
+        r["nearbyReview"] = choices
+        for bounds in neighbors(r["bounds"]):
+            row = {"bounds": bounds}
+            choices.append(row)
+            if any(all(bounds[i] <= b[i+3] and b[i] <= bounds[i+3] for i in (0, 2))
+                   for b in reserved):
+                row["status"] = "reserved"
+                continue
+            review = rotation_review({"bounds": bounds}, geo, lookup)
+            row["screens"] = {v["rotation"]: v["screen"] for v in review["options"]}
+            viable = [v for v in review["options"] if v["screen"] == "no_flags"]
+            if not viable:
+                row["status"] = "incomplete" if "incomplete" in row["screens"].values() else "review"
+                continue
+            pick = next((v for v in viable if v["rotation"] == r["rotation"]), viable[0])
+            row.update(status="inspection_only", origin=pick["origin"], rotation=pick["rotation"],
+                       door=list(position(pick, MARKERS["door"])))
+            reserved.append(bounds)
+            break
+
+
 def full(report, geo, baseline, treatment):
     result = archived(report, geo)
     mode = report.get("comparisonMode", "original")
@@ -220,6 +253,13 @@ def full(report, geo, baseline, treatment):
     chunks = {(x//16, z//16) for r in result["sites"]
               for x in (r["bounds"][0], r["bounds"][3]) for z in (r["bounds"][2], r["bounds"][5])}
     chunks.update(tuple(r["start"]) for r in result["sites"])
+    nearby = {(x//16, z//16) for r in result["sites"] for b in neighbors(r["bounds"])
+              for x in (b[0], b[3]) for z in (b[2], b[5])}
+    if len(chunks | nearby) <= 256:
+        chunks.update(nearby)
+        result["nearbyStatus"] = "evaluated"
+    else:
+        result["nearbyStatus"] = "skipped_chunk_budget"
     if len(chunks) > 256:
         raise ValueError("Chunk budget exceeded")
     if not all((run/"runtime"/WORLD/"region").is_dir() for run in (baseline, treatment)):
@@ -237,6 +277,8 @@ def full(report, geo, baseline, treatment):
     result["evidence"] = "paired-saved-worlds"
     result["limitations"][1] = "Only explicit template properties and selected block entities are checked. Air occupancy does not prove door operation or player access."
     result["limitations"].append("Conservative support and terrain filters flag sites for inspection. No claim of native clearance.")
+    if result["nearbyStatus"] == "evaluated":
+        nearby_review(result["sites"], geo, lambda p: saved(old, p))
     result["baselineScreens"] = dict(Counter(r["baselineFootprint"]["screen"] for r in result["sites"]))
     result["flaggedSitesWithUnflaggedAlternative"] = [
         r["start"] for r in result["sites"] if r["baselineFootprint"]["screen"] == "review"
@@ -270,6 +312,15 @@ def inspection_list(result):
             options = ", ".join(r["rotationReview"]["unflaggedRotations"]) or "—"
             flags = ", ".join(f"{k} ({v})" for k,v in sorted(r["savedChecks"]["counts"].items())) or "—"
             lines.append(f'| {xyz(r["start"])} | {r["baselineFootprint"]["screen"]} | {options} | {flags} |')
+        lines.extend(["", "## Neighboring lots at the same elevation", "",
+                      "These are inspection candidates only. No placements were moved.",
+                      "Search status — " + result["nearbyStatus"], ""])
+        for r in result["sites"]:
+            if "nearbyReview" in r:
+                candidate = next((v for v in r["nearbyReview"] if "door" in v), None)
+                detail = (f'{candidate["rotation"]}, door XYZ {xyz(candidate["door"])}'
+                          if candidate else ", ".join(v["status"] for v in r["nearbyReview"]))
+                lines.append(f'- Start {xyz(r["start"])} — {detail}')
     lines.extend(["", *result["limitations"]])
     return "\n".join(lines) + "\n"
 

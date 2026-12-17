@@ -71,6 +71,24 @@ class ClearanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"identity"):
                 m.full(report, self.geo, *runs)
 
+    def test_neighbor_search_reserves_original_and_proposed_lots(self):
+        def site(x,z):
+            return {"start":[x,z], "bounds":[16*x,70,16*z,16*x+14,97,16*z+14],
+                    "rotation":"CLOCKWISE_90", "rotationReview":{"unflaggedRotations":[]}}
+        a,b,c = site(0,0), site(0,-1), site(1,1)
+        b["rotationReview"]["unflaggedRotations"] = ["NONE"]
+        m.nearby_review([c,b,a],self.geo,lambda p: STONE if p[1]<70 else AIR)
+        self.assertEqual(a["nearbyReview"][0]["status"], "reserved")
+        self.assertEqual(a["nearbyReview"][1]["rotation"], "CLOCKWISE_90")
+        self.assertEqual(c["nearbyReview"][0]["status"], "reserved")
+        self.assertEqual(c["nearbyReview"][1]["status"], "inspection_only")
+        self.assertNotIn("nearbyReview", b)
+
+    def test_unknown_neighbors_never_proposed(self):
+        site = dict(self.box,start=[-1,-1],rotationReview={"unflaggedRotations":[]})
+        m.nearby_review([site],self.geo,lambda p: None)
+        self.assertEqual([r["status"] for r in site["nearbyReview"]], ["incomplete"]*4)
+
     def test_real_archive(self):
         result = m.archived(self.report, self.geo)
         self.assertEqual(len(result["sites"]), 24)
